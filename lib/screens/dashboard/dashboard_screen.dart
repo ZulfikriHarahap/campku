@@ -19,6 +19,7 @@ import 'package:campku/screens/admin/admin_destinations_screen.dart';
 import 'package:campku/screens/admin/admin_bookings_screen.dart';
 import 'package:campku/screens/admin/admin_logout.dart';
 import 'package:campku/screens/booking/my_bookings_screen.dart';
+import 'package:campku/screens/chat/chatbot_screen.dart';
 import 'package:campku/screens/profile/edit_profile_screen.dart';
 import 'package:campku/screens/profile/change_password_screen.dart';
 
@@ -133,6 +134,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   // ── AKSI PROFIL ───────────────────────────
 
+  void _openChatbot() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const ChatbotScreen()),
+    );
+  }
+
   Future<void> _openEditProfile() async {
     final changed = await Navigator.of(context).push<bool>(
       MaterialPageRoute<bool>(builder: (_) => const EditProfileScreen()),
@@ -179,6 +186,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
             _profileTab(),
           ],
         ),
+        floatingActionButton: (!_isAdmin && _tab == 0)
+            ? FloatingActionButton.extended(
+                onPressed: _openChatbot,
+                backgroundColor: kPrimary,
+                foregroundColor: Colors.white,
+                icon: const Icon(Icons.chat_bubble_outline),
+                label: const Text('Tanya CampKu'),
+              )
+            : null,
         bottomNavigationBar: NavigationBar(
           selectedIndex: _tab,
           onDestinationSelected: (i) => setState(() => _tab = i),
@@ -205,10 +221,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
               selectedIcon: Icon(Icons.home_rounded, color: kPrimary),
               label: 'Beranda',
             ),
-
-            const NavigationDestination(
-              icon: Icon(Icons.favorite_border),
-              selectedIcon: Icon(Icons.favorite, color: kPrimary),
+            NavigationDestination(
+              icon: Badge(
+                isLabelVisible: _favorites.isNotEmpty,
+                label: Text('${_favorites.length}'),
+                child: const Icon(Icons.favorite_border),
+              ),
+              selectedIcon: const Icon(Icons.favorite, color: kPrimary),
               label: 'Favorit',
             ),
             const NavigationDestination(
