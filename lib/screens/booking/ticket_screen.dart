@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:campku/widgets/curved_layout.dart';
 
 import 'package:campku/theme/app_theme.dart';
 import 'package:campku/data/booking_data.dart';
@@ -90,14 +91,9 @@ class _TicketScreenState extends State<TicketScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        automaticallyImplyLeading: !justPaid,
-        title: const Text('Tiket Booking'),
-        backgroundColor: kPrimary,
-        foregroundColor: Colors.white,
-        surfaceTintColor: Colors.transparent,
-      ),
-      body: ListView(
+      body: CurvedListView(
+title: 'Tiket Booking',
+showBack: !justPaid,
         padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
         children: [
           if (justPaid) ...[
@@ -151,15 +147,20 @@ class _TicketScreenState extends State<TicketScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                booking.id,
-                style: const TextStyle(
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 0.4,
-                  color: kTextMuted,
-                  fontSize: 12.5,
+              Flexible(
+                child: Text(
+                  booking.id,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.4,
+                    color: kTextMuted,
+                    fontSize: 12.5,
+                  ),
                 ),
               ),
+              const SizedBox(width: 8),
               Container(
                 padding:
                     const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
@@ -172,12 +173,16 @@ class _TicketScreenState extends State<TicketScreen> {
                   children: [
                     Icon(_approvalIcon, size: 14, color: _approvalColor),
                     const SizedBox(width: 4),
-                    Text(
-                      booking.approval.label,
-                      style: TextStyle(
-                        color: _approvalColor,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 12,
+                    Flexible(
+                      child: Text(
+                        booking.approval.label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: _approvalColor,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 12,
+                        ),
                       ),
                     ),
                   ],

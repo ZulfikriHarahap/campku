@@ -81,17 +81,6 @@ class DestinationCard extends StatelessWidget {
                       color: kTextDark,
                     ),
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    d.description,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: kTextMuted,
-                      fontSize: 12,
-                      height: 1.35,
-                    ),
-                  ),
                   const SizedBox(height: 10),
                   SizedBox(
                     width: double.infinity,

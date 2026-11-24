@@ -1,16 +1,60 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 
 import 'package:campku/data/booking_data.dart';
 import 'package:campku/data/camp_data.dart';
+import 'package:campku/data/destinations_data.dart';
 import 'package:campku/data/tent_data.dart';
 import 'package:campku/services/auth_service.dart';
 
+/// Data booking disimpan di Firestore koleksi `bookings`; bukti pembayaran
+/// (foto) disimpan terpisah di `payment_proofs/{idBooking}` supaya hanya
+/// pemilik dan admin yang bisa membacanya.
 class BookingService extends ChangeNotifier {
   BookingService._();
 
   static final BookingService instance = BookingService._();
 
+  FirebaseFirestore get _db => FirebaseFirestore.instance;
+
   final List<Booking> _items = [];
+
+  StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _sub;
+
+  /// Mulai mendengarkan Firestore (koleksi `bookings`). Dipanggil setelah
+  /// login. Tidak dipanggil di tes, jadi tes tetap memakai data lokal.
+  void start() {
+    if (_sub != null) return;
+    _sub = _db.collection('bookings').orderBy('createdAt').snapshots().listen(
+      (snap) {
+        _items
+          ..clear()
+          ..addAll(snap.docs.map((d) => Booking.fromMap(d.id, d.data())));
+        notifyListeners();
+      },
+      onError: (Object e) => debugPrint('BookingService: $e'),
+    );
+  }
+
+  /// Berhenti mendengarkan Firestore dan mengosongkan cache (saat keluar).
+  void stop() {
+    _sub?.cancel();
+    _sub = null;
+    _items.clear();
+    notifyListeners();
+  }
+
+  /// Menjalankan penulisan Firestore tanpa menunggu hasilnya; hanya aktif
+  /// bila listener berjalan (bukan di tes). Jika gagal, listener
+  /// mengembalikan data ke kondisi di server.
+  void _sync(Future<void> Function() op) {
+    if (_sub == null) return;
+    op().catchError((Object e) => debugPrint('BookingService: $e'));
+  }
 
   // ── READ ──────────────────────────────────
 
@@ -86,6 +130,7 @@ class BookingService extends ChangeNotifier {
     required TentType tent,
     required DateTime checkIn,
     required int nights,
+    bool hasProof = false,
   }) {
     final user = AuthService.currentUser;
     if (user == null) {
@@ -113,10 +158,63 @@ class BookingService extends ChangeNotifier {
       nights: nights,
       totalPrice: tent.price * nights,
       createdAt: DateTime.now(),
+      hasProof: hasProof,
     );
     _items.add(booking);
     notifyListeners();
     return booking;
+  }
+
+  /// Membuat booking beserta bukti pembayarannya lalu menyimpan keduanya ke
+  /// Firestore. Melempar [StateError] jika gagal (cache lokal dikembalikan).
+  Future<Booking> createWithProof({
+    required String destinationName,
+    required Camp camp,
+    required TentType tent,
+    required DateTime checkIn,
+    required int nights,
+    required Uint8List proof,
+  }) async {
+    if (proof.isEmpty) {
+      throw StateError('Bukti pembayaran wajib diunggah.');
+    }
+    if (proof.length > kMaxPhotoBytes) {
+      throw StateError('Ukuran bukti pembayaran terlalu besar (maks. 600 KB).');
+    }
+    final booking = create(
+      destinationName: destinationName,
+      camp: camp,
+      tent: tent,
+      checkIn: checkIn,
+      nights: nights,
+      hasProof: true,
+    );
+    try {
+      final batch = _db.batch();
+      batch.set(_db.collection('bookings').doc(booking.id), booking.toMap());
+      batch.set(_db.collection('payment_proofs').doc(booking.id), {
+        'bookingId': booking.id,
+        'userEmail': booking.userEmail,
+        'image': base64Encode(proof),
+        'createdAt': booking.createdAt.millisecondsSinceEpoch,
+      });
+      await batch.commit().timeout(const Duration(seconds: 20));
+    } catch (e) {
+      debugPrint('BookingService.createWithProof: $e');
+      _items.removeWhere((b) => b.id == booking.id);
+      notifyListeners();
+      throw StateError('Gagal menyimpan booking. Periksa koneksi lalu coba lagi.');
+    }
+    return booking;
+  }
+
+  /// Mengambil foto bukti pembayaran dari Firestore (pemilik booking atau
+  /// admin). Mengembalikan `null` jika tidak ada.
+  Future<Uint8List?> loadProof(String bookingId) async {
+    final snap = await _db.collection('payment_proofs').doc(bookingId).get();
+    final raw = snap.data()?['image'];
+    if (raw is! String || raw.isEmpty) return null;
+    return base64Decode(raw);
   }
 
   // ── PERSETUJUAN (admin) ──────────────────────
@@ -149,6 +247,12 @@ class BookingService extends ChangeNotifier {
     _items.removeWhere((b) => b.id == id);
     if (_items.length == before) return false;
     notifyListeners();
+    _sync(() async {
+      final batch = _db.batch();
+      batch.delete(_db.collection('bookings').doc(id));
+      batch.delete(_db.collection('payment_proofs').doc(id));
+      await batch.commit();
+    });
     return true;
   }
 
@@ -157,6 +261,10 @@ class BookingService extends ChangeNotifier {
     if (i == -1) throw ArgumentError('Booking "$id" tidak ditemukan.');
     _items[i] = _items[i].copyWith(approval: approval);
     notifyListeners();
+    _sync(() => _db
+        .collection('bookings')
+        .doc(id)
+        .update({'approval': approval.name}));
   }
 
   /// Mengembalikan data ke kondisi kosong. Untuk pengujian.

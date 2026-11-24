@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:campku/widgets/curved_layout.dart';
 
 import 'package:campku/theme/app_theme.dart';
 import 'package:campku/data/destinations_data.dart';
@@ -117,31 +118,23 @@ class _AdminDestinationsScreenState extends State<AdminDestinationsScreen> {
       body: CustomScrollView(
         slivers: [
           SliverToBoxAdapter(child: _header()),
-          if (searching)
-            _searchResults()
-          else
-            SliverToBoxAdapter(child: _categoryCards()),
+          SliverCurvedBody(
+            sliver: searching
+                ? _searchResults()
+                : SliverToBoxAdapter(child: _categoryCards()),
+          ),
         ],
       ),
     );
   }
 
   Widget _header() {
-    return Container(
-      width: double.infinity,
+    return CurvedHeader(
       padding: EdgeInsets.fromLTRB(
         20,
         MediaQuery.paddingOf(context).top + 12,
         20,
         20,
-      ),
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [kPrimary, kPrimaryLight],
-        ),
-        borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -209,7 +202,7 @@ class _AdminDestinationsScreenState extends State<AdminDestinationsScreen> {
   /// Kartu kategori bergambar, sama seperti di beranda pengguna.
   Widget _categoryCards() {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 22, 20, 96),
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 96),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -239,7 +232,7 @@ class _AdminDestinationsScreenState extends State<AdminDestinationsScreen> {
       return SliverToBoxAdapter(child: _emptyState());
     }
     return SliverPadding(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 96),
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 96),
       sliver: SliverList.separated(
         itemCount: items.length,
         separatorBuilder: (context, index) => const SizedBox(height: 10),

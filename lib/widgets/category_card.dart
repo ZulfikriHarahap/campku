@@ -4,7 +4,7 @@ import 'package:campku/data/destinations_data.dart';
 import 'package:campku/theme/app_theme.dart';
 import 'package:campku/widgets/destination_image.dart';
 
-/// Kartu kategori bergambar (foto latar, label, tagline, dan jumlah destinasi).
+/// Kartu kategori bergambar (foto latar, label, dan jumlah destinasi).
 /// Dipakai bersama oleh beranda pengguna dan halaman Kelola admin.
 class CategoryCard extends StatelessWidget {
   const CategoryCard({
@@ -74,12 +74,16 @@ class CategoryCard extends StatelessWidget {
                       children: [
                         Icon(c.icon, size: 14, color: Colors.white),
                         const SizedBox(width: 5),
-                        Text(
-                          c.label,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w700,
+                        Flexible(
+                          child: Text(
+                            c.label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         ),
                       ],
@@ -99,22 +103,10 @@ class CategoryCard extends StatelessWidget {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Text(
-                              c.tagline,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 15,
-                                fontWeight: FontWeight.w700,
-                                height: 1.2,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
                               '$count destinasi',
                               style: const TextStyle(
                                 color: Color(0xFFFFC46B),
-                                fontSize: 13,
+                                fontSize: 15,
                                 fontWeight: FontWeight.w800,
                               ),
                             ),

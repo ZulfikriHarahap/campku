@@ -86,12 +86,16 @@ class AdminDestinationTile extends StatelessWidget {
                         const Icon(Icons.holiday_village_outlined,
                             size: 14, color: kPrimary),
                         const SizedBox(width: 4),
-                        Text(
-                          '$campCount camp',
-                          style: const TextStyle(
-                            color: kPrimary,
-                            fontWeight: FontWeight.w700,
-                            fontSize: 12,
+                        Flexible(
+                          child: Text(
+                            '$campCount camp',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: kPrimary,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 12,
+                            ),
                           ),
                         ),
                       ],

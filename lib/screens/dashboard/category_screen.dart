@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:campku/widgets/curved_layout.dart';
 import 'package:flutter/services.dart';
 
 import 'package:campku/theme/app_theme.dart';
@@ -45,7 +46,7 @@ class _CategoryScreenState extends State<CategoryScreen> {
 
   void _toggleFavorite(Destination d) {
     setState(() {
-      if (!_favorites.remove(d.slug)) _favorites.add(d.slug);
+      AuthService.toggleFavorite(d.slug);
     });
   }
 
@@ -68,11 +69,11 @@ class _CategoryScreenState extends State<CategoryScreen> {
         body: CustomScrollView(
           slivers: [
             SliverToBoxAdapter(child: _header(items.length)),
-            if (items.isEmpty)
-              const SliverToBoxAdapter(child: _EmptyCategory())
-            else
-              SliverPadding(
-              padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+            SliverCurvedBody(
+              sliver: items.isEmpty
+                  ? const SliverToBoxAdapter(child: _EmptyCategory())
+                  : SliverPadding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
               sliver: SliverGrid.builder(
                 gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
                   maxCrossAxisExtent: 240,
@@ -93,6 +94,7 @@ class _CategoryScreenState extends State<CategoryScreen> {
                 },
               ),
             ),
+            ),
           ],
         ),
       ),
@@ -100,21 +102,12 @@ class _CategoryScreenState extends State<CategoryScreen> {
   }
 
   Widget _header(int count) {
-    return Container(
-      width: double.infinity,
+    return CurvedHeader(
       padding: EdgeInsets.fromLTRB(
         12,
         MediaQuery.paddingOf(context).top + 8,
         20,
         24,
-      ),
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [kPrimary, kPrimaryLight],
-        ),
-        borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

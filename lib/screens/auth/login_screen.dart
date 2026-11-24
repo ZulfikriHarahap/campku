@@ -15,7 +15,6 @@ class LoginScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return AuthLayout(
       title: 'Masuk ke CampKu',
-      subtitle: 'Lanjutkan petualanganmu dan temukan spot camping berikutnya.',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

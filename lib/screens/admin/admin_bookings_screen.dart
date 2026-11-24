@@ -1,4 +1,7 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
+import 'package:campku/widgets/curved_layout.dart';
 
 import 'package:campku/theme/app_theme.dart';
 import 'package:campku/data/booking_data.dart';
@@ -112,6 +115,8 @@ class _AdminBookingsScreenState extends State<AdminBookingsScreen> {
     return CustomScrollView(
       slivers: [
         SliverToBoxAdapter(child: _header()),
+        SliverCurvedBody(
+          sliver: SliverMainAxisGroup(slivers: [
         SliverToBoxAdapter(child: _filterChips()),
         if (items.isEmpty)
           SliverToBoxAdapter(child: _emptyState())
@@ -124,27 +129,20 @@ class _AdminBookingsScreenState extends State<AdminBookingsScreen> {
               itemBuilder: (context, i) => _tile(items[i]),
             ),
           ),
+        ]),
+        ),
       ],
     );
   }
 
   Widget _header() {
     final pending = _bookings.pending.length;
-    return Container(
-      width: double.infinity,
+    return CurvedHeader(
       padding: EdgeInsets.fromLTRB(
         20,
         MediaQuery.paddingOf(context).top + 12,
         20,
         20,
-      ),
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [kPrimary, kPrimaryLight],
-        ),
-        borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -221,6 +219,71 @@ class _AdminBookingsScreenState extends State<AdminBookingsScreen> {
     );
   }
 
+  /// Membuka foto bukti pembayaran dari database dalam dialog yang bisa
+  /// di-zoom.
+  Future<void> _showProof(Booking b) {
+    return showDialog<void>(
+      context: context,
+      builder: (ctx) => Dialog(
+        insetPadding: const EdgeInsets.all(16),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'Bukti pembayaran · ${b.totalPriceLabel}',
+                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
+              ),
+              const SizedBox(height: 2),
+              Text(b.userEmail,
+                  style: const TextStyle(color: kTextMuted, fontSize: 12.5)),
+              const SizedBox(height: 12),
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: MediaQuery.sizeOf(ctx).height * 0.6,
+                ),
+                child: FutureBuilder<Uint8List?>(
+                  future: _bookings.loadProof(b.id),
+                  builder: (context, snap) {
+                    if (snap.connectionState != ConnectionState.done) {
+                      return const SizedBox(
+                        height: 160,
+                        child: Center(child: CircularProgressIndicator()),
+                      );
+                    }
+                    final bytes = snap.data;
+                    if (snap.hasError || bytes == null) {
+                      return const SizedBox(
+                        height: 120,
+                        child: Center(
+                          child: Text(
+                            'Bukti pembayaran tidak dapat dimuat.',
+                            style: TextStyle(color: kTextMuted),
+                          ),
+                        ),
+                      );
+                    }
+                    return InteractiveViewer(
+                      maxScale: 5,
+                      child: Image.memory(bytes, fit: BoxFit.contain),
+                    );
+                  },
+                ),
+              ),
+              const SizedBox(height: 8),
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Tutup'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _tile(Booking b) {
     final color = _color(b.approval);
     return Container(
@@ -281,8 +344,23 @@ class _AdminBookingsScreenState extends State<AdminBookingsScreen> {
               ],
             ),
           ),
+          const SizedBox(height: 8),
+          if (b.hasProof)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: () => _showProof(b),
+                icon: const Icon(Icons.receipt_long_outlined, size: 18),
+                label: const Text('Lihat bukti pembayaran'),
+              ),
+            )
+          else
+            const Text(
+              'Belum ada bukti pembayaran',
+              style: TextStyle(color: kTextMuted, fontSize: 12.5),
+            ),
           if (b.approval == BookingApproval.menunggu) ...[
-            const SizedBox(height: 10),
+            const SizedBox(height: 6),
             Row(
               children: [
                 Expanded(

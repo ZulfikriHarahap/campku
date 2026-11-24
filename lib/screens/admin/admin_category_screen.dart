@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:campku/widgets/curved_layout.dart';
 import 'package:flutter/services.dart';
 
 import 'package:campku/theme/app_theme.dart';
@@ -80,11 +81,11 @@ class _AdminCategoryScreenState extends State<AdminCategoryScreen> {
         body: CustomScrollView(
           slivers: [
             SliverToBoxAdapter(child: _header(items.length)),
-            if (items.isEmpty)
-              const SliverToBoxAdapter(child: _EmptyCategory())
-            else
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+            SliverCurvedBody(
+              sliver: items.isEmpty
+                  ? const SliverToBoxAdapter(child: _EmptyCategory())
+                  : SliverPadding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
                 sliver: SliverList.separated(
                   itemCount: items.length,
                   separatorBuilder: (context, index) =>
@@ -101,6 +102,7 @@ class _AdminCategoryScreenState extends State<AdminCategoryScreen> {
                   },
                 ),
               ),
+            ),
           ],
         ),
       ),
@@ -108,21 +110,12 @@ class _AdminCategoryScreenState extends State<AdminCategoryScreen> {
   }
 
   Widget _header(int count) {
-    return Container(
-      width: double.infinity,
+    return CurvedHeader(
       padding: EdgeInsets.fromLTRB(
         12,
         MediaQuery.paddingOf(context).top + 8,
         20,
         24,
-      ),
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [kPrimary, kPrimaryLight],
-        ),
-        borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

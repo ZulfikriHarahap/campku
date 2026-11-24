@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:campku/widgets/curved_layout.dart';
 
 import 'package:campku/theme/app_theme.dart';
 import 'package:campku/services/auth_service.dart';
@@ -87,11 +88,11 @@ class _CampDetailScreenState extends State<CampDetailScreen> {
       body: CustomScrollView(
         slivers: [
           SliverToBoxAdapter(child: _header()),
-          if (items.isEmpty)
-            SliverToBoxAdapter(child: _emptyState())
-          else
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 96),
+          SliverCurvedBody(
+            sliver: items.isEmpty
+                ? SliverToBoxAdapter(child: _emptyState())
+                : SliverPadding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 96),
               sliver: SliverList.separated(
                 itemCount: items.length,
                 separatorBuilder: (context, index) =>
@@ -99,27 +100,19 @@ class _CampDetailScreenState extends State<CampDetailScreen> {
                 itemBuilder: (context, i) => _tentTile(items[i]),
               ),
             ),
+          ),
         ],
       ),
     );
   }
 
   Widget _header() {
-    return Container(
-      width: double.infinity,
+    return CurvedHeader(
       padding: EdgeInsets.fromLTRB(
         12,
         MediaQuery.paddingOf(context).top + 8,
         20,
         24,
-      ),
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [kPrimary, kPrimaryLight],
-        ),
-        borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -282,12 +275,16 @@ class _CampDetailScreenState extends State<CampDetailScreen> {
         children: [
           Icon(icon, size: 15, color: kPrimary),
           const SizedBox(width: 6),
-          Text(
-            text,
-            style: const TextStyle(
-              color: kPrimary,
-              fontWeight: FontWeight.w600,
-              fontSize: 12.5,
+          Flexible(
+            child: Text(
+              text,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: kPrimary,
+                fontWeight: FontWeight.w600,
+                fontSize: 12.5,
+              ),
             ),
           ),
         ],

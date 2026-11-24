@@ -1,23 +1,24 @@
 import 'package:flutter/material.dart';
+import 'package:campku/widgets/curved_layout.dart';
 import 'package:flutter/services.dart';
 
 import 'package:campku/theme/app_theme.dart';
 
-/// Kerangka halaman login & register: latar putih polos, logo di atas,
-/// lalu judul dan form di bawahnya.
+/// Kerangka halaman login & register: header biru melengkung berisi logo,
+/// dan judul, lalu kartu putih berisi form.
 class AuthLayout extends StatelessWidget {
   const AuthLayout({
     super.key,
     required this.title,
-    required this.subtitle,
     required this.child,
     this.showBack = false,
   });
 
   final String title;
-  final String subtitle;
   final Widget child;
   final bool showBack;
+
+  static const double _maxWidth = 460;
 
   @override
   Widget build(BuildContext context) {
@@ -26,74 +27,96 @@ class AuthLayout extends StatelessWidget {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark,
       child: Scaffold(
-        backgroundColor: Colors.white,
+        backgroundColor: kBackground,
         body: SingleChildScrollView(
+          physics: const ClampingScrollPhysics(),
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 460),
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(24, top + 16, 24, 32),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        if (showBack)
-                          IconButton(
-                            tooltip: 'Kembali',
-                            onPressed: () => Navigator.maybePop(context),
-                            icon: const Icon(Icons.arrow_back),
-                            color: kTextDark,
-                          ),
-                        const Icon(Icons.terrain, color: kAccent, size: 26),
-                        const SizedBox(width: 8),
-                        const Text.rich(
-                          TextSpan(
-                            style: TextStyle(
-                              fontSize: 22,
-                              fontWeight: FontWeight.bold,
-                            ),
-                            children: [
-                              TextSpan(
-                                text: 'Camp',
-                                style: TextStyle(color: kPrimary),
-                              ),
-                              TextSpan(
-                                text: 'Ku',
-                                style: TextStyle(color: kAccent),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 36),
-                    Text(
-                      title,
-                      style: Theme.of(context)
-                          .textTheme
-                          .headlineSmall
-                          ?.copyWith(fontSize: 26),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      subtitle,
-                      style: const TextStyle(
-                        color: kTextMuted,
-                        fontSize: 14.5,
-                        height: 1.4,
+          child: SafeArea(
+            top: false,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // Biru menutup sampai ke tepi atas layar (di bawah status bar).
+                CurvedHeader(
+                  maxWidth: _maxWidth,
+                  padding: EdgeInsets.fromLTRB(
+                    showBack ? 12 : 24,
+                    top + 12,
+                    24,
+                    16,
+                  ),
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: _maxWidth),
+                      child: SizedBox(
+                        width: double.infinity,
+                        child: _headerContent(context),
                       ),
                     ),
-                    const SizedBox(height: 24),
-                    child,
-                  ],
+                  ),
                 ),
-              ),
+                CurvedBody(
+                  maxWidth: _maxWidth,
+                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+                  child: child,
+                ),
+              ],
             ),
           ),
         ),
       ),
+    );
+  }
+
+  Widget _headerContent(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            if (showBack)
+              IconButton(
+                tooltip: 'Kembali',
+                onPressed: () => Navigator.maybePop(context),
+                style: IconButton.styleFrom(
+                  backgroundColor: Colors.white.withAlpha(40),
+                  foregroundColor: Colors.white,
+                ),
+                icon: const Icon(Icons.arrow_back),
+              ),
+            if (showBack) const SizedBox(width: 8),
+            const Icon(Icons.terrain, color: kAccent, size: 26),
+            const SizedBox(width: 8),
+            const Text.rich(
+              TextSpan(
+                style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+                children: [
+                  TextSpan(text: 'Camp', style: TextStyle(color: Colors.white)),
+                  TextSpan(text: 'Ku', style: TextStyle(color: kAccent)),
+                ],
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 28),
+        Padding(
+          padding: EdgeInsets.only(left: showBack ? 8 : 0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 26,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.3,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

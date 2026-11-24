@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:campku/widgets/curved_layout.dart';
 
 import 'package:campku/theme/app_theme.dart';
 import 'package:campku/data/booking_data.dart';
@@ -48,10 +49,10 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
     return CustomScrollView(
       slivers: [
         SliverToBoxAdapter(child: _header(items.length)),
-        if (items.isEmpty)
-          SliverToBoxAdapter(child: _emptyState())
-        else
-          SliverPadding(
+        SliverCurvedBody(
+          sliver: items.isEmpty
+              ? SliverToBoxAdapter(child: _emptyState())
+              : SliverPadding(
             padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
             sliver: SliverList.separated(
               itemCount: items.length,
@@ -59,26 +60,18 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
               itemBuilder: (context, i) => _tile(items[i]),
             ),
           ),
+        ),
       ],
     );
   }
 
   Widget _header(int count) {
-    return Container(
-      width: double.infinity,
+    return CurvedHeader(
       padding: EdgeInsets.fromLTRB(
         20,
         MediaQuery.paddingOf(context).top + 12,
         20,
         20,
-      ),
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [kPrimary, kPrimaryLight],
-        ),
-        borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:campku/widgets/curved_layout.dart';
+import 'package:campku/widgets/user_avatar.dart';
 import 'package:flutter/services.dart';
 
 import 'package:campku/theme/app_theme.dart';
@@ -101,7 +103,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   void _toggleFavorite(Destination d) {
     setState(() {
-      if (!_favorites.remove(d.slug)) _favorites.add(d.slug);
+      AuthService.toggleFavorite(d.slug);
     });
   }
 
@@ -203,13 +205,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
               selectedIcon: Icon(Icons.home_rounded, color: kPrimary),
               label: 'Beranda',
             ),
-            NavigationDestination(
-              icon: Badge(
-                isLabelVisible: _favorites.isNotEmpty,
-                label: Text('${_favorites.length}'),
-                child: const Icon(Icons.favorite_border),
-              ),
-              selectedIcon: const Icon(Icons.favorite, color: kPrimary),
+
+            const NavigationDestination(
+              icon: Icon(Icons.favorite_border),
+              selectedIcon: Icon(Icons.favorite, color: kPrimary),
               label: 'Favorit',
             ),
             const NavigationDestination(
@@ -229,23 +228,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  /// Header hijau dengan sudut bawah membulat, dipakai di ketiga tab.
-  Widget _headerShell({required Widget child, double bottom = 24}) {
-    return Container(
-      width: double.infinity,
+  /// Header biru dengan batas bawah melengkung, dipakai di ketiga tab.
+  Widget _headerShell({required Widget child, double bottom = 8}) {
+    return CurvedHeader(
       padding: EdgeInsets.fromLTRB(
         20,
         MediaQuery.paddingOf(context).top + 12,
         20,
         bottom,
-      ),
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [kPrimary, kPrimaryLight],
-        ),
-        borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
       ),
       child: child,
     );
@@ -263,10 +253,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
         // Saat mencari, hasil langsung tampil di bawah kolom pencarian
         // (kartu kategori disembunyikan supaya hasil tidak terdorong keluar
         // layar). Tanpa kata kunci, jelajah destinasi lewat kartu kategori.
-        if (query.isEmpty)
-          SliverToBoxAdapter(child: _categoryCards())
-        else
-          _searchResults(query),
+        SliverCurvedBody(
+          sliver: query.isEmpty
+              ? SliverToBoxAdapter(child: _categoryCards())
+              : _searchResults(query),
+        ),
       ],
     );
   }
@@ -298,11 +289,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final user = _user;
     final top = MediaQuery.paddingOf(context).top;
 
-    return ClipRRect(
-      borderRadius: const BorderRadius.vertical(bottom: Radius.circular(28)),
-      child: SizedBox(
-        height: top + 270,
-        child: Stack(
+    return CurvedHeader(
+      background: Stack(
           fit: StackFit.expand,
           children: [
             // Foto latar yang bergeser sendiri tiap beberapa detik.
@@ -338,6 +326,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ),
               ),
             ),
+          ],
+        ),
+      child: SizedBox(
+        height: top + 240,
+        child:
             Padding(
               padding: EdgeInsets.fromLTRB(20, top + 12, 20, 18),
               child: Column(
@@ -370,16 +363,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           onTap: () => setState(() => _tab = _profileIndex),
                           child: Padding(
                             padding: const EdgeInsets.all(6),
-                            child: CircleAvatar(
+                            child: UserAvatar(
+                              photo: user?.photoBytes,
+                              initial: user?.initial ?? 'P',
                               radius: 18,
                               backgroundColor: Colors.white.withAlpha(60),
-                              child: Text(
-                                user?.initial ?? 'P',
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
+                              fontSize: 15,
                             ),
                           ),
                         ),
@@ -413,8 +402,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ],
               ),
             ),
-          ],
-        ),
       ),
     );
   }
@@ -471,10 +458,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  /// Daftar kategori berupa kartu horizontal yang tersusun ke bawah.
   Widget _categoryCards() {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 22, 20, 0),
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -483,7 +469,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             style:
             Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 18),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 16),
           for (var i = 0; i < kCategories.length; i++) ...[
             if (i > 0) const SizedBox(height: 10),
             _categoryCard(i),
@@ -505,7 +491,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   Widget _sectionHeader(String title, String trailing) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 22, 20, 12),
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
       child: Row(
         children: [
           Expanded(
@@ -561,9 +547,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ),
           ),
         ),
-        if (items.isEmpty)
-          SliverFillRemaining(
-            hasScrollBody: false,
+        SliverCurvedBody(
+          sliver: items.isEmpty
+              ? SliverToBoxAdapter(
             child: _emptyState(
               icon: Icons.favorite_border,
               title: 'Belum ada favorit',
@@ -572,8 +558,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
               onAction: () => setState(() => _tab = 0),
             ),
           )
-        else
-          _grid(items),
+              : _grid(items),
+        ),
       ],
     );
   }
@@ -591,16 +577,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
           bottom: 28,
           child: Column(
             children: [
-              CircleAvatar(
-                radius: 36,
-                backgroundColor: kAccent,
-                child: Text(
-                  user?.initial ?? 'P',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 30,
-                    fontWeight: FontWeight.bold,
-                  ),
+              GestureDetector(
+                onTap: _openEditProfile,
+                child: UserAvatar(
+                  photo: user?.photoBytes,
+                  initial: user?.initial ?? 'P',
+                  radius: 40,
+                  fontSize: 32,
                 ),
               ),
               const SizedBox(height: 12),
@@ -634,11 +617,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       color: Colors.white,
                     ),
                     const SizedBox(width: 6),
-                    Text(
-                      user?.roleLabel ?? 'Tamu',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w600,
+                    Flexible(
+                      child: Text(
+                        user?.roleLabel ?? 'Tamu',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
                   ],
@@ -647,8 +634,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ],
           ),
         ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+        CurvedBody(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -967,12 +954,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
         children: [
           Icon(icon, size: 16, color: kPrimary),
           const SizedBox(width: 6),
-          Text(
-            text,
-            style: const TextStyle(
-              color: kPrimary,
-              fontWeight: FontWeight.w600,
-              fontSize: 13,
+          Flexible(
+            child: Text(
+              text,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: kPrimary,
+                fontWeight: FontWeight.w600,
+                fontSize: 13,
+              ),
             ),
           ),
         ],

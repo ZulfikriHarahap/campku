@@ -63,7 +63,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
     return AuthLayout(
       showBack: true,
       title: 'Buat akun baru',
-      subtitle: 'Simpan destinasi favoritmu dan mulai rencanakan camping.',
       child: Form(
         key: _formKey,
         child: Column(

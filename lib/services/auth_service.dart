@@ -1,10 +1,18 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 
+import 'package:campku/services/booking_service.dart';
 import 'package:campku/services/camp_service.dart';
 import 'package:campku/services/destination_service.dart';
 import 'package:campku/services/tent_service.dart';
+
+/// Batas ukuran foto profil yang disimpan di Firestore (dokumen maks. 1 MB).
+const int kMaxAvatarBytes = 300 * 1024;
 
 enum UserRole { user, admin }
 
@@ -14,12 +22,16 @@ class AppUser {
     required this.name,
     required this.email,
     required this.role,
+    this.photoBytes,
   });
 
   final String uid;
   final String name;
   final String email;
   final UserRole role;
+
+  /// Foto profil (disimpan di Firestore), atau `null` jika belum ada.
+  final Uint8List? photoBytes;
 
   bool get isAdmin => role == UserRole.admin;
   String get roleLabel => isAdmin ? 'Admin' : 'Pengguna';
@@ -44,9 +56,43 @@ class AuthService {
 
   static final Map<String, Set<String>> _favorites = {};
 
-  /// Slug destinasi favorit milik akun yang sedang masuk.
+  /// Slug destinasi favorit milik akun yang sedang masuk. Dimuat dari field
+  /// `favorites` pada dokumen `users/{uid}` saat masuk.
   static Set<String> get favorites =>
       _favorites.putIfAbsent(currentUser?.email ?? 'tamu', () => <String>{});
+
+  /// Menambah atau menghapus favorit, lalu menyimpannya ke Firestore.
+  /// Tampilan langsung berubah (cache lokal); jika penyimpanan gagal,
+  /// perubahan dibatalkan. Mengembalikan `true` jika [slug] kini favorit.
+  static bool toggleFavorite(String slug) {
+    final set = favorites;
+    final nowFav = !set.remove(slug);
+    if (nowFav) set.add(slug);
+    _saveFavorite(slug, nowFav);
+    return nowFav;
+  }
+
+  static Future<void> _saveFavorite(String slug, bool add) async {
+    final user = currentUser;
+    // Tanpa sesi atau tanpa Firebase (mis. di tes), hanya cache lokal.
+    if (user == null || Firebase.apps.isEmpty) return;
+    try {
+      await _db.collection('users').doc(user.uid).update({
+        'favorites':
+            add ? FieldValue.arrayUnion([slug]) : FieldValue.arrayRemove([slug]),
+      });
+    } catch (e) {
+      debugPrint('AuthService._saveFavorite: $e');
+      final set = _favorites[user.email];
+      if (set != null) {
+        if (add) {
+          set.remove(slug);
+        } else {
+          set.add(slug);
+        }
+      }
+    }
+  }
 
   static FirebaseAuth get _auth => FirebaseAuth.instance;
   static FirebaseFirestore get _db => FirebaseFirestore.instance;
@@ -77,12 +123,28 @@ class AuthService {
     final snap = await _db.collection('users').doc(fbUser.uid).get();
     final data = snap.data();
     if (data == null) return null;
-    return AppUser(
+    final user = AppUser(
       uid: fbUser.uid,
       name: (data['name'] as String?) ?? '',
       email: (data['email'] as String?) ?? fbUser.email ?? '',
       role: data['role'] == 'admin' ? UserRole.admin : UserRole.user,
+      photoBytes: _decodePhoto(data['photo']),
     );
+    // Muat favorit tersimpan milik akun ini.
+    final saved = data['favorites'];
+    _favorites[user.email] = {
+      if (saved is List) ...saved.whereType<String>(),
+    };
+    return user;
+  }
+
+  static Uint8List? _decodePhoto(Object? raw) {
+    if (raw is! String || raw.isEmpty) return null;
+    try {
+      return base64Decode(raw);
+    } catch (_) {
+      return null;
+    }
   }
 
   /// Mengembalikan pesan error, atau `null` jika berhasil.
@@ -140,6 +202,7 @@ class AuthService {
         'name': trimmedName,
         'email': mail,
         'role': 'user',
+        'favorites': <String>[],
         'createdAt': FieldValue.serverTimestamp(),
       });
       currentUser = AppUser(
@@ -161,24 +224,40 @@ class AuthService {
   static Future<void> logout() async {
     await _auth.signOut();
     currentUser = null;
+    _favorites.clear();
     _stopData();
   }
 
-  /// Mengubah nama akun yang sedang masuk. Mengembalikan pesan error,
-  /// atau `null` jika berhasil.
-  static Future<String?> updateProfile({required String name}) async {
+  /// Mengubah nama dan/atau foto akun yang sedang masuk. [photo] adalah foto
+  /// baru (disimpan ke Firestore), [removePhoto] menghapus foto yang ada.
+  /// Mengembalikan pesan error, atau `null` jika berhasil.
+  static Future<String?> updateProfile({
+    required String name,
+    Uint8List? photo,
+    bool removePhoto = false,
+  }) async {
     final user = currentUser;
     if (user == null) return 'Harus masuk untuk mengubah profil.';
     final trimmed = name.trim();
     if (trimmed.isEmpty) return 'Nama tidak boleh kosong.';
     if (trimmed.length < 3) return 'Nama minimal 3 karakter.';
+    if (photo != null && photo.length > kMaxAvatarBytes) {
+      return 'Ukuran foto terlalu besar (maks. 300 KB).';
+    }
     try {
-      await _db.collection('users').doc(user.uid).update({'name': trimmed});
+      await _db.collection('users').doc(user.uid).update({
+        'name': trimmed,
+        if (photo != null) 'photo': base64Encode(photo),
+        if (photo == null && removePhoto) 'photo': FieldValue.delete(),
+      });
       currentUser = AppUser(
         uid: user.uid,
         name: trimmed,
         email: user.email,
         role: user.role,
+        photoBytes: removePhoto && photo == null
+            ? null
+            : (photo ?? user.photoBytes),
       );
       return null;
     } catch (e) {
@@ -240,12 +319,14 @@ class AuthService {
     DestinationService.instance.start();
     CampService.instance.start();
     TentService.instance.start();
+    BookingService.instance.start();
   }
 
   static void _stopData() {
     DestinationService.instance.stop();
     CampService.instance.stop();
     TentService.instance.stop();
+    BookingService.instance.stop();
   }
 
   static String _authMessage(FirebaseAuthException e) {

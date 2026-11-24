@@ -1,4 +1,8 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:campku/widgets/curved_layout.dart';
 
 import 'package:campku/theme/app_theme.dart';
 import 'package:campku/data/destinations_data.dart';
@@ -30,22 +34,58 @@ class PaymentScreen extends StatefulWidget {
 
 class _PaymentScreenState extends State<PaymentScreen> {
   bool _processing = false;
+  Uint8List? _proof;
+  bool _proofMissing = false;
 
   int get _total => widget.tent.price * widget.nights;
 
+  void _toast(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> _pickProof() async {
+    try {
+      final file = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 1280,
+        maxHeight: 1280,
+        imageQuality: 75,
+      );
+      if (file == null) return; // dibatalkan
+      final bytes = await file.readAsBytes();
+      if (bytes.length > kMaxPhotoBytes) {
+        _toast('Ukuran foto terlalu besar (maks. 600 KB). Pilih foto lain.');
+        return;
+      }
+      if (!mounted) return;
+      setState(() {
+        _proof = bytes;
+        _proofMissing = false;
+      });
+    } catch (e) {
+      debugPrint('PaymentScreen._pickProof: $e');
+      if (mounted) _toast('Gagal membuka galeri. Coba lagi.');
+    }
+  }
+
   Future<void> _pay() async {
+    final proof = _proof;
+    if (proof == null) {
+      setState(() => _proofMissing = true);
+      return;
+    }
     setState(() => _processing = true);
-    // Simulasi proses pembayaran singkat (tidak ada payment gateway asli).
-    await Future<void>.delayed(const Duration(milliseconds: 700));
-    if (!mounted) return;
 
     try {
-      final booking = BookingService.instance.create(
+      final booking = await BookingService.instance.createWithProof(
         destinationName: widget.destination.name,
         camp: widget.camp,
         tent: widget.tent,
         checkIn: widget.checkIn,
         nights: widget.nights,
+        proof: proof,
       );
       if (!mounted) return;
       Navigator.of(context).pushReplacement(
@@ -54,29 +94,28 @@ class _PaymentScreenState extends State<PaymentScreen> {
         ),
       );
     } catch (e) {
+      if (!mounted) return;
       setState(() => _processing = false);
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text('$e')));
+      _toast(e is StateError ? e.message : '$e');
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Pembayaran'),
-        backgroundColor: kPrimary,
-        foregroundColor: Colors.white,
-        surfaceTintColor: Colors.transparent,
-      ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
+      body: CurvedListView(
+        title: 'Pembayaran',
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
         children: [
           Text('Ringkasan pesanan',
               style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 18)),
           const SizedBox(height: 12),
           _summaryCard(),
+          const SizedBox(height: 24),
+          Text('Bukti pembayaran',
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 18)),
+          const SizedBox(height: 12),
+          _proofPicker(),
           const SizedBox(height: 24),
           FilledButton.icon(
             onPressed: _processing ? null : _pay,
@@ -90,10 +129,65 @@ class _PaymentScreenState extends State<PaymentScreen> {
                     ),
                   )
                 : const Icon(Icons.payments_outlined),
-            label: Text(_processing ? 'Memproses...' : 'Bayar Sekarang'),
+            label: Text(_processing ? 'Mengirim...' : 'Kirim & Bayar'),
           ),
         ],
       ),
+    );
+  }
+
+  Widget _proofPicker() {
+    final bytes = _proof;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(14),
+          child: GestureDetector(
+            onTap: _processing ? null : _pickProof,
+            child: Container(
+              width: double.infinity,
+              constraints: const BoxConstraints(minHeight: 140, maxHeight: 320),
+              decoration: BoxDecoration(
+                color: kBackground,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: _proofMissing ? kError : kBorder,
+                ),
+              ),
+              child: bytes == null
+                  ? const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 32),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.receipt_long_outlined,
+                              size: 40, color: kPrimary),
+                          SizedBox(height: 8),
+                          Text('Ketuk untuk memilih foto bukti',
+                              style: TextStyle(color: kTextMuted)),
+                        ],
+                      ),
+                    )
+                  : Image.memory(bytes, fit: BoxFit.contain, gaplessPlayback: true),
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          onPressed: _processing ? null : _pickProof,
+          icon: const Icon(Icons.upload_file_outlined),
+          label: Text(bytes == null ? 'Pilih bukti dari galeri' : 'Ganti bukti'),
+        ),
+        if (_proofMissing)
+          const Padding(
+            padding: EdgeInsets.only(top: 8),
+            child: Text(
+              'Bukti pembayaran wajib diunggah.',
+              style: TextStyle(color: kError, fontSize: 12.5),
+            ),
+          ),
+      ],
     );
   }
 
@@ -118,10 +212,15 @@ class _PaymentScreenState extends State<PaymentScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
-                'Total harga',
-                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+              const Flexible(
+                child: Text(
+                  'Total harga',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+                ),
               ),
+              const SizedBox(width: 8),
               Text(
                 Booking.formatRupiah(_total),
                 style: const TextStyle(

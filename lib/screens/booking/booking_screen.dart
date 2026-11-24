@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:campku/widgets/curved_layout.dart';
 
 import 'package:campku/theme/app_theme.dart';
 import 'package:campku/data/destinations_data.dart';
@@ -97,13 +98,8 @@ class _BookingScreenState extends State<BookingScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Booking Tenda'),
-        backgroundColor: kPrimary,
-        foregroundColor: Colors.white,
-        surfaceTintColor: Colors.transparent,
-      ),
-      body: ListView(
+      body: CurvedListView(
+title: 'Booking Tenda',
         padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
         children: [
           _summaryCard(),
@@ -273,10 +269,15 @@ class _BookingScreenState extends State<BookingScreen> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(
-            '${widget.tent.priceLabel.split(' / ').first} × $_nights malam',
-            style: const TextStyle(color: kTextMuted),
+          Expanded(
+            child: Text(
+              '${widget.tent.priceLabel.split(' / ').first} × $_nights malam',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(color: kTextMuted),
+            ),
           ),
+          const SizedBox(width: 8),
           Text(
             Booking.formatRupiah(_total),
             style: const TextStyle(

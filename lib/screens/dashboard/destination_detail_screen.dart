@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:campku/widgets/curved_layout.dart';
 
 import 'package:campku/theme/app_theme.dart';
 import 'package:campku/services/auth_service.dart';
@@ -50,9 +51,7 @@ class _DestinationDetailScreenState extends State<DestinationDetailScreen> {
 
   void _toggleFavorite() {
     setState(() {
-      if (!AuthService.favorites.remove(d.slug)) {
-        AuthService.favorites.add(d.slug);
-      }
+      AuthService.toggleFavorite(d.slug);
     });
   }
 
@@ -178,13 +177,19 @@ class _DestinationDetailScreenState extends State<DestinationDetailScreen> {
               ),
               const SizedBox(width: 4),
             ],
+            bottom: const PreferredSize(
+              preferredSize: Size.fromHeight(kCapHeight),
+              child: CurvedCap(),
+            ),
             flexibleSpace: FlexibleSpaceBar(
               background: DestinationImage(destination: d),
             ),
           ),
+          SliverCurvedBody(
+            sliver: SliverMainAxisGroup(slivers: [
           SliverToBoxAdapter(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -223,6 +228,8 @@ class _DestinationDetailScreenState extends State<DestinationDetailScreen> {
                 itemBuilder: (context, i) => _campTile(items[i]),
               ),
             ),
+          ]),
+          ),
         ],
       ),
     );
@@ -240,12 +247,16 @@ class _DestinationDetailScreenState extends State<DestinationDetailScreen> {
         children: [
           Icon(icon, size: 16, color: kPrimary),
           const SizedBox(width: 6),
-          Text(
-            text,
-            style: const TextStyle(
-              color: kPrimary,
-              fontWeight: FontWeight.w600,
-              fontSize: 13,
+          Flexible(
+            child: Text(
+              text,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: kPrimary,
+                fontWeight: FontWeight.w600,
+                fontSize: 13,
+              ),
             ),
           ),
         ],
@@ -255,7 +266,7 @@ class _DestinationDetailScreenState extends State<DestinationDetailScreen> {
 
   Widget _sectionHeader(int count) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
       child: Row(
         children: [
           Expanded(

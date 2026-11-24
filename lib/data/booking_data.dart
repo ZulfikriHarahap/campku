@@ -23,6 +23,7 @@ class Booking {
     required this.totalPrice,
     required this.createdAt,
     this.approval = BookingApproval.menunggu,
+    this.hasProof = false,
   });
 
   final String id;
@@ -42,8 +43,60 @@ class Booking {
   final DateTime createdAt;
   final BookingApproval approval;
 
-  /// Simulasi pembayaran: dianggap lunas begitu booking dibuat (FR-06).
-  String get paymentStatusLabel => 'Lunas';
+  /// Sudah ada bukti pembayaran yang diunggah (disimpan di koleksi
+  /// `payment_proofs` pada Firestore, dengan id yang sama dengan booking).
+  final bool hasProof;
+
+  /// Booking dengan bukti pembayaran baru dianggap lunas setelah admin
+  /// menyetujuinya. Booking lama tanpa bukti tetap dianggap lunas.
+  String get paymentStatusLabel {
+    if (!hasProof) return 'Lunas';
+    return switch (approval) {
+      BookingApproval.menunggu => 'Menunggu verifikasi',
+      BookingApproval.disetujui => 'Lunas',
+      BookingApproval.ditolak => 'Dibatalkan',
+    };
+  }
+
+  Map<String, dynamic> toMap() => {
+        'userEmail': userEmail,
+        'destinationName': destinationName,
+        'campId': campId,
+        'campName': campName,
+        'tentTypeId': tentTypeId,
+        'tentName': tentName,
+        'pricePerNight': pricePerNight,
+        'checkIn': checkIn.millisecondsSinceEpoch,
+        'nights': nights,
+        'totalPrice': totalPrice,
+        'createdAt': createdAt.millisecondsSinceEpoch,
+        'approval': approval.name,
+        'hasProof': hasProof,
+      };
+
+  factory Booking.fromMap(String id, Map<String, dynamic> m) => Booking(
+        id: id,
+        userEmail: (m['userEmail'] as String?) ?? '',
+        destinationName: (m['destinationName'] as String?) ?? '',
+        campId: (m['campId'] as String?) ?? '',
+        campName: (m['campName'] as String?) ?? '',
+        tentTypeId: (m['tentTypeId'] as String?) ?? '',
+        tentName: (m['tentName'] as String?) ?? '',
+        pricePerNight: ((m['pricePerNight'] as num?) ?? 0).toInt(),
+        checkIn: DateTime.fromMillisecondsSinceEpoch(
+          ((m['checkIn'] as num?) ?? 0).toInt(),
+        ),
+        nights: ((m['nights'] as num?) ?? 1).toInt(),
+        totalPrice: ((m['totalPrice'] as num?) ?? 0).toInt(),
+        createdAt: DateTime.fromMillisecondsSinceEpoch(
+          ((m['createdAt'] as num?) ?? 0).toInt(),
+        ),
+        approval: BookingApproval.values.firstWhere(
+          (a) => a.name == m['approval'],
+          orElse: () => BookingApproval.menunggu,
+        ),
+        hasProof: m['hasProof'] == true,
+      );
 
   Booking copyWith({BookingApproval? approval}) => Booking(
         id: id,
@@ -59,6 +112,7 @@ class Booking {
         totalPrice: totalPrice,
         createdAt: createdAt,
         approval: approval ?? this.approval,
+        hasProof: hasProof,
       );
 
   static const _bulan = [

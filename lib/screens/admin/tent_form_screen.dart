@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:campku/widgets/curved_layout.dart';
 import 'package:flutter/services.dart';
 
 import 'package:campku/theme/app_theme.dart';
@@ -108,18 +109,13 @@ class _TentFormScreenState extends State<TentFormScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: Text(_editing ? 'Edit tipe tenda' : 'Tambah tipe tenda'),
-        backgroundColor: kPrimary,
-        foregroundColor: Colors.white,
-        surfaceTintColor: Colors.transparent,
-      ),
       body: SafeArea(
         top: false,
         child: Form(
           key: _formKey,
           autovalidateMode: AutovalidateMode.onUserInteraction,
-          child: ListView(
+          child: CurvedListView(
+title: _editing ? 'Edit tipe tenda' : 'Tambah tipe tenda',
             padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
             children: [
               Container(

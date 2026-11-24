@@ -13,7 +13,6 @@ class AdminLoginScreen extends StatelessWidget {
     return AuthLayout(
       showBack: Navigator.canPop(context),
       title: 'Masuk Admin',
-      subtitle: 'Khusus pengelola CampKu untuk mengelola destinasi dan booking.',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

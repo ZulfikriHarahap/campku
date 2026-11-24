@@ -117,6 +117,14 @@ void main() {
       );
     });
 
+    test('toggleFavorite menambah lalu menghapus favorit', () {
+      _loginAsAdmin();
+      expect(AuthService.toggleFavorite('bukit_contoh'), isTrue);
+      expect(AuthService.favorites.contains('bukit_contoh'), isTrue);
+      expect(AuthService.toggleFavorite('bukit_contoh'), isFalse);
+      expect(AuthService.favorites.contains('bukit_contoh'), isFalse);
+    });
+
     test('hapus menghilangkan destinasi dan favoritnya', () {
       _loginAsAdmin();
       destinations.add(_sample());

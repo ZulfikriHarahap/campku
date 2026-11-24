@@ -1,9 +1,15 @@
+import 'dart:typed_data';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:campku/widgets/curved_layout.dart';
 
 import 'package:campku/theme/app_theme.dart';
 import 'package:campku/services/auth_service.dart';
+import 'package:campku/widgets/user_avatar.dart';
 
-/// Form sederhana untuk mengubah nama tampilan akun yang sedang masuk.
+/// Form untuk mengubah nama dan foto profil akun yang sedang masuk.
 /// Email tidak bisa diubah karena dipakai sebagai kunci masuk dan kunci
 /// data lain (favorit, booking).
 class EditProfileScreen extends StatefulWidget {
@@ -16,11 +22,15 @@ class EditProfileScreen extends StatefulWidget {
 class _EditProfileScreenState extends State<EditProfileScreen> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _name;
+  Uint8List? _photo;
+  bool _photoChanged = false;
+  bool _saving = false;
 
   @override
   void initState() {
     super.initState();
     _name = TextEditingController(text: AuthService.currentUser?.name);
+    _photo = AuthService.currentUser?.photoBytes;
   }
 
   @override
@@ -34,9 +44,15 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     if (form == null || !form.validate()) return;
     FocusScope.of(context).unfocus();
 
-    final error = await AuthService.updateProfile(name: _name.text);
+    setState(() => _saving = true);
+    final error = await AuthService.updateProfile(
+      name: _name.text,
+      photo: _photoChanged ? _photo : null,
+      removePhoto: _photoChanged && _photo == null,
+    );
     if (!mounted) return;
     if (error != null) {
+      setState(() => _saving = false);
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(SnackBar(content: Text(error)));
@@ -45,40 +61,106 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     Navigator.pop(context, true);
   }
 
+  Future<void> _pickPhoto() async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final file = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 512,
+        maxHeight: 512,
+        imageQuality: 80,
+      );
+      if (file == null) return; // dibatalkan
+      final bytes = await file.readAsBytes();
+      if (bytes.length > kMaxAvatarBytes) {
+        messenger
+          ..hideCurrentSnackBar()
+          ..showSnackBar(const SnackBar(
+            content: Text('Ukuran foto terlalu besar (maks. 300 KB). Pilih foto lain.'),
+          ));
+        return;
+      }
+      if (!mounted) return;
+      setState(() {
+        _photo = bytes;
+        _photoChanged = true;
+      });
+    } catch (e) {
+      debugPrint('EditProfileScreen._pickPhoto: $e');
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(const SnackBar(
+          content: Text('Gagal membuka galeri. Coba lagi.'),
+        ));
+    }
+  }
+
+  void _removePhoto() => setState(() {
+        _photo = null;
+        _photoChanged = true;
+      });
+
   @override
   Widget build(BuildContext context) {
     final user = AuthService.currentUser;
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Edit profil'),
-        backgroundColor: kPrimary,
-        foregroundColor: Colors.white,
-        surfaceTintColor: Colors.transparent,
-      ),
       body: SafeArea(
         top: false,
         child: Form(
           key: _formKey,
           autovalidateMode: AutovalidateMode.onUserInteraction,
-          child: ListView(
+          child: CurvedListView(
+title: 'Edit profil',
             padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             children: [
               Center(
-                child: CircleAvatar(
-                  radius: 36,
-                  backgroundColor: kAccent,
-                  child: Text(
-                    user?.initial ?? '?',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 30,
-                      fontWeight: FontWeight.bold,
+                child: Semantics(
+                  button: true,
+                  label: 'Ganti foto profil',
+                  child: GestureDetector(
+                    onTap: _saving ? null : _pickPhoto,
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        UserAvatar(
+                          photo: _photo,
+                          initial: user?.initial ?? '?',
+                          radius: 48,
+                          fontSize: 38,
+                        ),
+                        const Positioned(
+                          right: -2,
+                          bottom: -2,
+                          child: CircleAvatar(
+                            radius: 16,
+                            backgroundColor: kPrimary,
+                            child: Icon(Icons.camera_alt_outlined,
+                                size: 16, color: Colors.white),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 8),
+              Wrap(
+                alignment: WrapAlignment.center,
+                children: [
+                  TextButton.icon(
+                    onPressed: _saving ? null : _pickPhoto,
+                    icon: const Icon(Icons.photo_library_outlined, size: 18),
+                    label: Text(_photo == null ? 'Pilih foto' : 'Ganti foto'),
+                  ),
+                  if (_photo != null)
+                    TextButton(
+                      onPressed: _saving ? null : _removePhoto,
+                      child: const Text('Hapus foto'),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 16),
               TextFormField(
                 controller: _name,
                 decoration: fieldDecoration(
@@ -107,8 +189,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               ),
               const SizedBox(height: 24),
               FilledButton(
-                onPressed: _save,
-                child: const Text('Simpan perubahan'),
+                onPressed: _saving ? null : _save,
+                child: Text(_saving ? 'Menyimpan...' : 'Simpan perubahan'),
               ),
             ],
           ),
