@@ -25,7 +25,7 @@ class AuthLayout extends StatelessWidget {
     final top = MediaQuery.paddingOf(context).top;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.dark,
+      value: SystemUiOverlayStyle.light,
       child: Scaffold(
         backgroundColor: kBackground,
         body: SingleChildScrollView(

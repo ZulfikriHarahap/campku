@@ -5,8 +5,10 @@ import 'package:campku/data/destinations_data.dart';
 import 'package:campku/data/tent_data.dart';
 import 'package:campku/services/chatbot_service.dart';
 
-String _ask(String message) => ChatbotService.buildReply(
+String _ask(String message, [ChatbotSession? session]) =>
+    ChatbotService.buildReply(
       message,
+      session: session,
       destinations: kDestinations,
       camps: kCamps,
       tents: kTentTypes,
@@ -28,6 +30,65 @@ void main() {
       expect(r, contains('Air Terjun Binanga Bolon'));
       expect(r, contains('Rp 150.000/malam'));
       expect(r, contains('dua kali booking'));
+    });
+
+    test('rekomendasi gunung tidak menampilkan kategori lain', () {
+      final r = _ask('rekomendasi gunung untuk 5 orang budget 1 juta');
+      expect(r, contains('kategori **Gunung**'));
+      expect(r, contains('Gunung Sibayak'));
+      expect(r, contains('Gunung Sinabung'));
+      expect(r, isNot(contains('Danau')));
+      expect(r, isNot(contains('Sungai')));
+      expect(r, isNot(contains('Air Terjun')));
+      expect(r, isNot(contains('Hutan')));
+    });
+
+    test('rekomendasi danau hanya menampilkan danau', () {
+      final r = _ask('cocok danau mana ya 4 orang budget 500rb');
+      expect(r, contains('kategori **Danau**'));
+      expect(r, contains('Danau'));
+      expect(r, isNot(contains('Gunung')));
+    });
+
+    test('kategori tanpa jumlah orang: daftar destinasi lalu tanya jumlah', () {
+      final r = _ask('rekomendasi gunung dong');
+      expect(r, contains('Gunung Sibayak'));
+      expect(r, contains('tenda mulai'));
+      expect(r, contains('berapa orang'));
+      expect(r, isNot(contains('Danau')));
+    });
+
+    test('percakapan berlanjut: kategori dan budget diingat', () {
+      final s = ChatbotSession();
+      final first = _ask('saya mau pergi ke danau dengan budget 100000', s);
+      expect(first, contains('Rp 100.000'));
+      expect(first, contains('Danau'));
+      expect(first, contains('orang'));
+
+      final second = _ask('1 orang saja', s);
+      expect(second, contains('1 orang'));
+      expect(second, contains('kategori **Danau**'));
+      expect(second, contains('Rp 100.000'));
+      expect(second, isNot(contains('Gunung')));
+      expect(second, isNot(contains('Sungai')));
+    });
+
+    test('permintaan lengkap baru tidak mewarisi kategori lama', () {
+      final s = ChatbotSession();
+      _ask('rekomendasi gunung', s);
+      // Kalimat ini sudah lengkap (orang + budget) tanpa menyebut kategori,
+      // jadi semua kategori dihitung lagi.
+      final r = _ask('4 orang budget 500rb', s);
+      expect(r, isNot(contains('kategori')));
+      expect(s.categories, isEmpty);
+    });
+
+    test('reset menghapus ingatan', () {
+      final s = ChatbotSession();
+      _ask('danau budget 100000', s);
+      expect(_ask('mulai ulang', s), contains('dari awal'));
+      expect(s.budget, isNull);
+      expect(s.categories, isEmpty);
     });
 
     test('budget ditulis "1 juta" dan "1.000.000" sama hasilnya', () {

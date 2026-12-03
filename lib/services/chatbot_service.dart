@@ -19,8 +19,9 @@ class ChatbotService {
   ChatbotService._();
 
   /// Membalas [message] memakai data yang sedang dimuat aplikasi.
-  static String reply(String message) => buildReply(
+  static String reply(String message, {ChatbotSession? session}) => buildReply(
         message,
+        session: session,
         destinations: DestinationService.instance.all,
         camps: CampService.instance.all,
         tents: TentService.instance.all,
@@ -29,31 +30,60 @@ class ChatbotService {
   /// Sama seperti [reply], tetapi datanya diberikan dari luar (untuk tes).
   static String buildReply(
     String message, {
+    ChatbotSession? session,
     required List<Destination> destinations,
     required List<Camp> camps,
     required List<TentType> tents,
   }) {
+    final s = session ?? ChatbotSession();
     final text = _clean(message);
     if (text.trim().isEmpty) return kBotFallback;
+
+    if (text.contains('dari awal') ||
+        text.contains('mulai ulang') ||
+        _hasAny(text, const ['reset'])) {
+      s.reset();
+      return 'Oke, kita mulai dari awal. Tulis jumlah orang dan budget, '
+          'misalnya "5 orang budget 1 juta".';
+    }
 
     final people = _parsePeople(text);
     final budget = _parseBudget(text);
     final nights = _parseNights(text);
+    final categories = _parseCategories(text);
 
     final wantsRecommendation = people != null ||
         budget != null ||
+        (s.pending && (categories.isNotEmpty || nights != null)) ||
         _hasAny(text, const ['rekomendasi', 'rekomen', 'saran', 'cocok']);
     if (wantsRecommendation) {
-      return _recommend(
-        people: people,
-        budget: budget,
-        nights: nights,
+      if (people != null && budget != null) {
+        // Permintaan baru yang lengkap: mulai dari kalimat ini saja.
+        s.people = people;
+        s.budget = budget;
+        s.nights = nights;
+        s.categories = categories;
+      } else {
+        // Lanjutan percakapan: gabungkan dengan yang sudah disebut.
+        s.people = people ?? s.people;
+        s.budget = budget ?? s.budget;
+        s.nights = nights ?? s.nights;
+        if (categories.isNotEmpty) s.categories = categories;
+      }
+      final answer = _recommend(
+        people: s.people,
+        budget: s.budget,
+        nights: s.nights,
+        categories: s.categories,
         destinations: destinations,
         camps: camps,
         tents: tents,
       );
+      s.pending = s.people == null || s.budget == null;
+      return answer;
     }
 
+    s.pending = false;
     final topic = _bestTopic(text);
     if (topic == null) return kBotFallback;
     if (topic == _Topic.harga) return _priceAnswer(tents);
@@ -123,33 +153,57 @@ class ChatbotService {
     return (n != null && n > 0) ? n : null;
   }
 
+  /// Kategori destinasi yang disebut di kalimat. Kosong = semua kategori.
+  static Set<String> _parseCategories(String t) {
+    final tokens = _tokens(t);
+    bool has(String prefix) => tokens.any((w) => w.startsWith(prefix));
+    return {
+      if (has('gunung')) 'Gunung',
+      if (has('danau')) 'Danau',
+      if (has('sungai')) 'Sungai',
+      if (has('hutan')) 'Hutan',
+      if (t.contains('air terjun') || has('terjun')) 'Air Terjun',
+    };
+  }
+
   // ── REKOMENDASI TENDA ──────────────────────
 
   static String _recommend({
     required int? people,
     required int? budget,
     required int? nights,
+    required Set<String> categories,
     required List<Destination> destinations,
     required List<Camp> camps,
     required List<TentType> tents,
   }) {
+    final label = categories.join(' / ');
+    if (categories.isNotEmpty &&
+        !destinations.any((d) => categories.contains(d.category))) {
+      return 'Maaf, belum ada destinasi kategori **$label**.';
+    }
     if (people == null && budget == null) {
+      if (categories.isNotEmpty) {
+        return _categoryOverview(categories, destinations, camps, tents);
+      }
       return 'Boleh saya tahu **berapa orang** yang ikut dan berapa '
           '**budgetnya**? Contoh: "5 orang budget 1 juta".';
     }
     if (people == null) {
-      return 'Budget **${Booking.formatRupiah(budget!)}** saya catat. '
-          'Berapa **orang** yang ikut? Supaya saya bisa pilihkan tenda yang '
-          'muat.';
+      return 'Budget **${Booking.formatRupiah(budget!)}**'
+          '${categories.isEmpty ? '' : ' untuk kategori **$label**'} '
+          'saya catat. Berapa **orang** yang ikut? Supaya saya bisa pilihkan '
+          'tenda yang muat.';
     }
     if (people < 1) {
       return 'Jumlah orangnya belum benar. Coba tulis seperti "4 orang".';
     }
 
-    final all = _options(people, destinations, camps, tents);
+    final all = _options(people, categories, destinations, camps, tents);
     final fitting = all.where((o) => _affordable(o, budget, nights)).toList();
 
     final header = StringBuffer('Untuk **$people orang**');
+    if (categories.isNotEmpty) header.write(' di kategori **$label**');
     if (budget != null) {
       header.write(' dengan budget **${Booking.formatRupiah(budget)}**');
     }
@@ -158,6 +212,7 @@ class ChatbotService {
 
     if (all.isEmpty) {
       return '$header\n\nMaaf, belum ada tenda yang muat untuk $people orang '
+          '${categories.isEmpty ? '' : 'di kategori $label '}'
           'di satu camp. Coba bagi rombongan jadi beberapa booking, atau '
           'hubungi admin.';
     }
@@ -198,6 +253,10 @@ class ChatbotService {
     if (budget != null && nights == null) {
       out.write('\nBudget dianggap total untuk seluruh rombongan.');
     }
+    if (budget == null) {
+      out.write('\nSebutkan budget-mu, misalnya "budget 1 juta", supaya saya '
+          'saring sesuai anggaran.');
+    }
     out.write('\nBuka destinasinya di Beranda lalu pilih **Lihat camp** '
         'untuk memesan.');
     return out.toString().trim();
@@ -207,6 +266,7 @@ class ChatbotService {
   /// yang muat untuk [people] orang dan stoknya masih ada.
   static List<_Option> _options(
     int people,
+    Set<String> categories,
     List<Destination> destinations,
     List<Camp> camps,
     List<TentType> tents,
@@ -221,6 +281,9 @@ class ChatbotService {
         }
       }
       if (dest == null) continue;
+      if (categories.isNotEmpty && !categories.contains(dest.category)) {
+        continue;
+      }
 
       final list = tents
           .where((t) => t.campId == camp.id && t.stock > 0)
@@ -242,6 +305,41 @@ class ChatbotService {
       }
     }
     return options;
+  }
+
+  /// Daftar destinasi dalam kategori yang diminta beserta harga tenda
+  /// termurah, lalu meminta jumlah orang dan budget.
+  static String _categoryOverview(
+    Set<String> categories,
+    List<Destination> destinations,
+    List<Camp> camps,
+    List<TentType> tents,
+  ) {
+    final lines = <String>[];
+    for (final d in destinations) {
+      if (!categories.contains(d.category)) continue;
+      final campIds =
+          camps.where((c) => c.destinationSlug == d.slug).map((c) => c.id);
+      final prices = tents
+          .where((t) => campIds.contains(t.campId) && t.stock > 0)
+          .map((t) => t.price)
+          .toList()
+        ..sort();
+      if (prices.isEmpty) continue;
+      lines.add(
+        '${lines.length + 1}. **${d.name}** · tenda mulai '
+        '${Booking.formatRupiah(prices.first)}/malam',
+      );
+      if (lines.length == 6) break;
+    }
+    final label = categories.join(' / ');
+    if (lines.isEmpty) {
+      return 'Maaf, belum ada tenda yang tersedia di kategori **$label**.';
+    }
+    return 'Destinasi **$label** yang tersedia:\n${lines.join('\n')}\n\n'
+        'Boleh saya tahu **berapa orang** yang ikut dan berapa **budgetnya**? '
+        'Contoh: "5 orang budget 1 juta", supaya saya pilihkan tenda yang '
+        'cocok.';
   }
 
   static bool _affordable(_Option o, int? budget, int? nights) {
@@ -324,6 +422,26 @@ class ChatbotService {
         '**${Booking.formatRupiah(prices.first)}** sampai '
         '**${Booking.formatRupiah(prices.last)}** per malam. '
         'Lihat harga tiap tipe di halaman camp.';
+  }
+}
+
+/// Ingatan percakapan: jumlah orang, budget, malam, dan kategori yang sudah
+/// disebut, supaya pesan lanjutan seperti "1 orang saja" tetap nyambung.
+class ChatbotSession {
+  int? people;
+  int? budget;
+  int? nights;
+  Set<String> categories = {};
+
+  /// `true` jika balasan terakhir masih menunggu jumlah orang atau budget.
+  bool pending = false;
+
+  void reset() {
+    people = null;
+    budget = null;
+    nights = null;
+    categories = {};
+    pending = false;
   }
 }
 

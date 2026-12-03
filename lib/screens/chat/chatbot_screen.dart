@@ -28,6 +28,7 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
     '5 orang budget 1 juta',
   ];
 
+  final _session = ChatbotSession();
   final _controller = TextEditingController();
   final _scroll = ScrollController();
   final _messages = <_ChatMessage>[
@@ -63,7 +64,7 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
       if (!mounted) return;
       String answer;
       try {
-        answer = ChatbotService.reply(text);
+        answer = ChatbotService.reply(text, session: _session);
       } catch (e) {
         debugPrint('ChatbotScreen: $e');
         answer = 'Maaf, terjadi kesalahan saat menyusun jawaban. Coba lagi.';

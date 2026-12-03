@@ -136,7 +136,7 @@ class _AdminCategoryScreenState extends State<AdminCategoryScreen> {
               children: [
                 CircleAvatar(
                   radius: 24,
-                  backgroundColor: kAccent,
+                  backgroundColor: Colors.white.withAlpha(45),
                   child: Icon(_category.icon, color: Colors.white),
                 ),
                 const SizedBox(width: 14),

@@ -187,12 +187,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ],
         ),
         floatingActionButton: (!_isAdmin && _tab == 0)
-            ? FloatingActionButton.extended(
+            ? FloatingActionButton.small(
                 onPressed: _openChatbot,
+                tooltip: 'Tanya CampKu',
                 backgroundColor: kPrimary,
                 foregroundColor: Colors.white,
-                icon: const Icon(Icons.chat_bubble_outline),
-                label: const Text('Tanya CampKu'),
+                child: const Icon(Icons.chat_bubble_outline, size: 20),
               )
             : null,
         bottomNavigationBar: NavigationBar(
@@ -1028,4 +1028,4 @@ class _DashboardScreenState extends State<DashboardScreen> {
       ),
     );
   }
-}
+}
