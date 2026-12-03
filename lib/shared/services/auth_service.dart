@@ -41,14 +41,6 @@ class AppUser {
 }
 
 /// Autentikasi memakai Firebase Authentication (email & kata sandi).
-///
-/// Profil dan peran pengguna disimpan di koleksi Firestore `users/{uid}`.
-/// Peran `admin` hanya bisa dibuat secara manual di Firebase Console dan
-/// dijaga oleh aturan keamanan Firestore, sehingga pendaftaran di aplikasi
-/// selalu membuat akun `user`.
-///
-/// [currentUser] adalah salinan lokal profil yang sedang masuk. Layanan lain
-/// (booking, destinasi, camp) membacanya secara sinkron untuk cek peran.
 class AuthService {
   AuthService._();
 
@@ -56,14 +48,11 @@ class AuthService {
 
   static final Map<String, Set<String>> _favorites = {};
 
-  /// Slug destinasi favorit milik akun yang sedang masuk. Dimuat dari field
-  /// `favorites` pada dokumen `users/{uid}` saat masuk.
+  /// Slug destinasi favorit milik akun yang sedang masuk.
   static Set<String> get favorites =>
       _favorites.putIfAbsent(currentUser?.email ?? 'tamu', () => <String>{});
 
   /// Menambah atau menghapus favorit, lalu menyimpannya ke Firestore.
-  /// Tampilan langsung berubah (cache lokal); jika penyimpanan gagal,
-  /// perubahan dibatalkan. Mengembalikan `true` jika [slug] kini favorit.
   static bool toggleFavorite(String slug) {
     final set = favorites;
     final nowFav = !set.remove(slug);
@@ -99,8 +88,7 @@ class AuthService {
 
   static String _normalize(String email) => email.trim().toLowerCase();
 
-  /// Dipanggil sekali saat aplikasi dibuka: memulihkan sesi yang masih aktif
-  /// supaya pengguna tidak perlu masuk ulang.
+  /// Memulihkan sesi login saat aplikasi dibuka.
   static Future<void> restoreSession() async {
     final fbUser = _auth.currentUser;
     if (fbUser == null) return;
@@ -148,9 +136,6 @@ class AuthService {
   }
 
   /// Mengembalikan pesan error, atau `null` jika berhasil.
-  ///
-  /// [role] adalah peran yang dipilih di halaman masuk dan harus cocok dengan
-  /// peran akun di Firestore.
   static Future<String?> login({
     required String email,
     required String password,
@@ -183,8 +168,7 @@ class AuthService {
     }
   }
 
-  /// Pendaftaran hanya untuk pengguna. Mengembalikan pesan error, atau `null`
-  /// jika berhasil (otomatis masuk).
+  /// Pendaftaran hanya untuk pengguna.
   static Future<String?> register({
     required String name,
     required String email,
@@ -228,9 +212,7 @@ class AuthService {
     _stopData();
   }
 
-  /// Mengubah nama dan/atau foto akun yang sedang masuk. [photo] adalah foto
-  /// baru (disimpan ke Firestore), [removePhoto] menghapus foto yang ada.
-  /// Mengembalikan pesan error, atau `null` jika berhasil.
+  /// Mengubah nama dan/atau foto akun yang sedang masuk.
   static Future<String?> updateProfile({
     required String name,
     Uint8List? photo,
@@ -266,8 +248,7 @@ class AuthService {
     }
   }
 
-  /// Mengubah kata sandi akun yang sedang masuk. Mengembalikan pesan error,
-  /// atau `null` jika berhasil.
+  /// Mengubah kata sandi akun yang sedang masuk.
   static Future<String?> changePassword({
     required String currentPassword,
     required String newPassword,
@@ -303,8 +284,7 @@ class AuthService {
     currentUser = user;
   }
 
-  /// Menghapus destinasi dari favorit semua akun. Dipanggil saat admin
-  /// menghapus destinasi supaya tidak ada favorit yang menunjuk ke data hilang.
+  /// Menghapus destinasi dari favorit semua akun.
   static void forgetDestination(String slug) {
     for (final slugs in _favorites.values) {
       slugs.remove(slug);
@@ -313,8 +293,7 @@ class AuthService {
 
   // ── LISTENER DATA ─────────────────────────
 
-  /// Listener Firestore baru boleh berjalan setelah login, karena aturan
-  /// keamanan menolak pembacaan dari pengguna yang belum masuk.
+  /// Listener Firestore baru dijalankan setelah login karena aturan keamanan menolak pengguna yang belum masuk.
   static void _startData() {
     DestinationService.instance.start();
     CampService.instance.start();

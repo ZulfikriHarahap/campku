@@ -6,12 +6,11 @@ import 'package:image_picker/image_picker.dart';
 import 'package:campku/shared/widgets/curved_layout.dart';
 
 import 'package:campku/shared/theme/app_theme.dart';
+import 'package:campku/shared/widgets/photo_permission.dart';
 import 'package:campku/shared/services/auth_service.dart';
 import 'package:campku/shared/widgets/user_avatar.dart';
 
 /// Form untuk mengubah nama dan foto profil akun yang sedang masuk.
-/// Email tidak bisa diubah karena dipakai sebagai kunci masuk dan kunci
-/// data lain (favorit, booking).
 class EditProfileScreen extends StatefulWidget {
   const EditProfileScreen({super.key});
 
@@ -63,6 +62,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
   Future<void> _pickPhoto() async {
     final messenger = ScaffoldMessenger.of(context);
+    if (!await askPhotoPermission(context)) return;
     try {
       final file = await ImagePicker().pickImage(
         source: ImageSource.gallery,

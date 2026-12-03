@@ -64,7 +64,7 @@ flutter run
 firebase deploy --only firestore:rules --project <ID_PROJECT_FIREBASE>
 ```
 
-4. Isi data destinasi, camp, dan tenda lewat akun admin di aplikasi (tab **Kelola**) atau lewat Firebase Console. Fungsi `seedFirestore()` di `lib/shared/services/seed_service.dart` belum dipanggil dari aplikasi.
+4. Isi data destinasi, camp, dan tenda lewat akun admin di aplikasi (tab **Kelola**) atau lewat Firebase Console. Aplikasi tidak memuat data contoh, semua data berasal dari Firestore.
 5. Buat akun admin seperti dijelaskan di bagian *Peran & keamanan*.
 6. (Opsional, untuk chatbot AI) Di Firebase Console buka **AI Services > AI Logic > Get started**, lalu pilih **Gemini Developer API**. Tanpa langkah ini chatbot tetap jalan, tetapi hanya dengan aturan.
 
@@ -97,7 +97,7 @@ lib/
 ├── shared/              # Dipakai admin dan pengguna
 │   ├── auth/            # Login pengguna, register, layout dan form login
 │   ├── data/            # Model data (Destination, Camp, TentType, Booking)
-│   ├── services/        # Auth, booking, camp, destinasi, tenda, seed (Firestore)
+│   ├── services/        # Auth, booking, camp, destinasi, tenda (Firestore)
 │   ├── theme/           # Warna, tema, dan dekorasi input
 │   └── widgets/         # Komponen UI bersama
 ├── user/                # Sisi pengguna
@@ -108,6 +108,6 @@ lib/
     ├── screens/         # Login admin, kelola destinasi/kategori/camp/tenda, booking
     ├── services/        # Penanganan galat penulisan admin
     └── widgets/         # Tile destinasi admin
-test/            # Unit test service dan model
+test/            # Unit test service dan model (data contoh ada di test/test_data.dart)
 firestore.rules  # Aturan keamanan Firestore
 ```

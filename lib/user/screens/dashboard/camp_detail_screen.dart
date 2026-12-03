@@ -12,9 +12,7 @@ import 'package:campku/user/screens/booking/booking_screen.dart';
 
 enum _TentAction { edit, delete }
 
-/// Halaman detail camp (FR-05): daftar tipe tenda yang bisa dipilih.
-/// Tombol "Booking Tenda" membuka alur booking lengkap (FR-06, FR-07):
-/// pilih tanggal & malam → simulasi pembayaran → tiket.
+/// Halaman detail camp (FR-05)
 class CampDetailScreen extends StatefulWidget {
   const CampDetailScreen({
     super.key,
@@ -235,8 +233,7 @@ class _CampDetailScreenState extends State<CampDetailScreen> {
               ),
             ],
           ),
-          // Admin hanya mengelola tipe tenda (CRUD), bukan memesannya —
-          // tombol "Booking Tenda" hanya tampil untuk peran Pengguna.
+          // Tombol Booking Tenda hanya untuk pengguna, bukan admin.
           if (!_isAdmin) ...[
             const SizedBox(height: 12),
             SizedBox(

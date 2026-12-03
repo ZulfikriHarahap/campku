@@ -7,8 +7,7 @@ import 'package:campku/shared/services/auth_service.dart';
 import 'package:campku/shared/services/booking_service.dart';
 import 'package:campku/user/screens/booking/ticket_screen.dart';
 
-/// Tab "Tiket" khusus pengguna: daftar booking miliknya, terbaru lebih
-/// dulu (FR-07).
+/// Tab Tiket khusus pengguna, berisi riwayat booking.
 class MyBookingsScreen extends StatefulWidget {
   const MyBookingsScreen({super.key});
 

@@ -9,11 +9,6 @@ import 'package:campku/shared/services/camp_service.dart';
 import 'package:campku/shared/services/tent_service.dart';
 
 /// Penyimpanan destinasi yang bisa diubah oleh admin (FR-08).
-///
-/// Data dibaca langsung dari koleksi Firestore `destinations` lewat [start].
-/// Metode [create], [edit], dan [remove] menulis ke Firestore; [add],
-/// [update], dan [delete] hanya memperbarui cache lokal (dipakai tes).
-/// Layar cukup memanggil [addListener] supaya ikut diperbarui.
 class DestinationService extends ChangeNotifier {
   DestinationService._();
 
@@ -21,13 +16,11 @@ class DestinationService extends ChangeNotifier {
 
   FirebaseFirestore get _db => FirebaseFirestore.instance;
 
-  final List<Destination> _items = List<Destination>.of(kDestinations);
+  final List<Destination> _items = <Destination>[];
 
   StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _sub;
 
-  /// Mulai mendengarkan Firestore (koleksi `destinations`). Dipanggil sekali dari
-  /// `main()` setelah Firebase diinisialisasi. Tidak dipanggil di tes, jadi
-  /// tes tetap memakai data contoh lokal.
+  /// Mulai mendengarkan Firestore (koleksi `destinations`).
   void start() {
     if (_sub != null) return;
     _sub = FirebaseFirestore.instance
@@ -36,8 +29,7 @@ class DestinationService extends ChangeNotifier {
         .snapshots()
         .listen(
       (snap) {
-        // Satu dokumen = satu destinasi. Dedupe per slug supaya satu data
-        // tidak pernah tampil dua kali.
+        // Satu dokumen = satu destinasi.
         final bySlug = <String, Destination>{};
         for (final doc in snap.docs) {
           bySlug.putIfAbsent(
@@ -76,8 +68,7 @@ class DestinationService extends ChangeNotifier {
     return null;
   }
 
-  /// Apakah [name] sudah dipakai destinasi lain (tanpa membedakan huruf
-  /// besar/kecil). [exceptSlug] dipakai saat mengedit destinasi itu sendiri.
+  /// Apakah [name] sudah dipakai destinasi lain (tanpa membedakan huruf besar/kecil).
   bool nameTaken(String name, {String? exceptSlug}) {
     final target = _normalizeName(name);
     return _items.any(
@@ -88,8 +79,7 @@ class DestinationService extends ChangeNotifier {
   static String _normalizeName(String s) =>
       s.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
 
-  /// Mengubah nama menjadi slug, contoh: "Danau Toba!" -> "danau_toba".
-  /// Slug dipakai sebagai kunci favorit, relasi Camp, dan nama file foto.
+  /// Mengubah nama menjadi slug, misalnya "Gunung Sibayak" jadi "gunung-sibayak".
   static String slugify(String name) {
     final slug = name
         .toLowerCase()
@@ -122,9 +112,7 @@ class DestinationService extends ChangeNotifier {
       ...d.toMap(),
       'order': _items.length,
     });
-    // Listener Firestore (snapshots) sering sudah memasukkan dokumen ini ke
-    // cache lokal begitu `set()` dipanggil. Tambahkan hanya jika belum ada,
-    // supaya data tidak tampil dobel.
+    // Listener Firestore (snapshots) sering sudah memasukkan dokumen ini ke cache lokal begitu `set()` dipanggil.
     return findBySlug(d.slug) ?? _insert(d);
   }
 
@@ -141,7 +129,6 @@ class DestinationService extends ChangeNotifier {
   }
 
   /// Menghapus destinasi beserta camp dan tipe tendanya dari Firestore.
-  /// Mengembalikan `false` jika slug tidak ditemukan.
   Future<bool> remove(String slug) async {
     _requireAdmin();
     _requireIndex(slug);
@@ -172,9 +159,7 @@ class DestinationService extends ChangeNotifier {
     _replace(_requireIndex(d.slug), d);
   }
 
-  /// Menghapus destinasi beserta seluruh camp (dan tipe tendanya) yang
-  /// terhubung, dan menghapusnya dari favorit semua akun.
-  /// Mengembalikan `false` jika slug tidak ditemukan.
+  /// Menghapus destinasi beserta camp, tenda, dan favoritnya.
   bool delete(String slug) {
     _requireAdmin();
     final i = _items.indexWhere((d) => d.slug == slug);
@@ -193,9 +178,6 @@ class DestinationService extends ChangeNotifier {
   }
 
   /// Menambah atau memperbarui destinasi di cache lokal berdasarkan slug.
-  /// Dipakai juga oleh [create] yang baru selesai menulis ke Firestore: pada
-  /// saat itu listener snapshot biasanya sudah memuat dokumen yang sama, jadi
-  /// tanpa pengecekan ini destinasi akan muncul dua kali.
   Destination _insert(Destination d) {
     final i = _items.indexWhere((e) => e.slug == d.slug);
     if (i == -1) {
@@ -212,11 +194,11 @@ class DestinationService extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Mengembalikan data ke kondisi awal ([kDestinations]). Untuk pengujian.
+  /// Mengosongkan data lalu mengisinya dengan [seed]. Untuk pengujian.
   @visibleForTesting
-  void reset() {
+  void reset([List<Destination> seed = const []]) {
     _items.clear();
-    _items.addAll(kDestinations);
+    _items.addAll(seed);
     notifyListeners();
   }
 

@@ -4,8 +4,7 @@ import 'package:campku/admin/screens/admin_login_screen.dart';
 import 'package:campku/shared/auth/login_screen.dart';
 import 'package:campku/shared/services/auth_service.dart';
 
-/// Menampilkan dialog konfirmasi, lalu keluar dari akun dan kembali ke
-/// halaman masuk yang sesuai (admin atau pengguna).
+/// Menampilkan konfirmasi lalu keluar dari akun.
 Future<void> confirmLogout(BuildContext context) async {
   final ok = await showDialog<bool>(
     context: context,

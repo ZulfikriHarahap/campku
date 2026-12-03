@@ -37,8 +37,7 @@ const LinearGradient _headerGradient = LinearGradient(
   colors: [kPrimary, kPrimaryLight],
 );
 
-/// Mengisi area di bawah lengkung dengan warna latar halaman, sehingga batas
-/// biru ke abu-abu tampak seperti kubah yang naik di tengah.
+/// Mengisi area di bawah lengkung dengan warna latar halaman.
 class _DomePainter extends CustomPainter {
   const _DomePainter();
 
@@ -74,8 +73,7 @@ Widget _limitWidth(double? maxWidth, Widget child) {
   );
 }
 
-/// Bagian bawah header: kubah abu-abu + bibir atas kartu putih.
-/// Dipakai juga sebagai `bottom` pada [SliverAppBar] bergambar.
+/// Bagian bawah header yang melengkung.
 class CurvedCap extends StatelessWidget {
   const CurvedCap({super.key, this.maxWidth});
 
@@ -85,9 +83,7 @@ class CurvedCap extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const fullHeight = kCapHeight + kCardRadius;
-    // Kotak putih dibuat lebih tinggi dari area yang tampil, lalu dipotong,
-    // sehingga hanya sudut atasnya yang membulat dan sisi bawahnya menyatu
-    // dengan badan kartu.
+    // Kotak putih dipotong supaya hanya sudut atasnya yang membulat.
     final lip = SizedBox(
       height: kCapHeight,
       child: ClipRect(
@@ -159,9 +155,7 @@ class CurvedEnd extends StatelessWidget {
   }
 }
 
-/// Header biru dengan batas bawah melengkung. [child] ditempatkan di dalam
-/// [padding]; lengkungan dan bibir kartu putih ditambahkan otomatis di
-/// bawahnya. Pakai [background] untuk mengganti gradien biru (mis. foto).
+/// Header biru dengan batas bawah melengkung.
 class CurvedHeader extends StatelessWidget {
   const CurvedHeader({
     super.key,
@@ -201,8 +195,7 @@ class CurvedHeader extends StatelessWidget {
   }
 }
 
-/// Badan kartu putih untuk konten non-sliver (ListView / Column). Dipasang
-/// tepat di bawah [CurvedHeader].
+/// Badan kartu putih untuk konten non-sliver (ListView / Column).
 class CurvedBody extends StatelessWidget {
   const CurvedBody({
     super.key,
@@ -238,8 +231,7 @@ class CurvedBody extends StatelessWidget {
   }
 }
 
-/// Badan kartu putih untuk konten sliver. Dipasang tepat di bawah
-/// [CurvedHeader] (atau [SliverAppBar] yang memakai [CurvedCap]).
+/// Badan kartu putih untuk konten sliver.
 class SliverCurvedBody extends StatelessWidget {
   const SliverCurvedBody({super.key, required this.sliver});
 
@@ -262,8 +254,7 @@ class SliverCurvedBody extends StatelessWidget {
   }
 }
 
-/// Halaman form sederhana: header biru berisi tombol kembali + judul, lalu
-/// kartu putih berisi [children]. Pengganti `Scaffold(appBar: ...)` + `ListView`.
+/// Halaman berisi daftar dengan header melengkung.
 class CurvedListView extends StatelessWidget {
   const CurvedListView({
     super.key,

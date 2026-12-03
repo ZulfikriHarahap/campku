@@ -9,9 +9,6 @@ import 'package:campku/admin/services/admin_write_error.dart';
 import 'package:campku/shared/services/tent_service.dart';
 
 /// Form untuk menambah atau mengedit tipe tenda di dalam satu [camp].
-///
-/// Field mengikuti "Data Utama" mini SRS: nama, harga, kapasitas (jumlah
-/// orang), dan jumlah/stok (FR-09).
 class TentFormScreen extends StatefulWidget {
   const TentFormScreen({super.key, required this.camp, this.existing});
 

@@ -9,8 +9,7 @@ import 'package:campku/user/widgets/destination_card.dart';
 import 'package:campku/shared/data/destinations_data.dart';
 import 'package:campku/user/screens/dashboard/destination_detail_screen.dart';
 
-/// Halaman yang menampilkan semua destinasi dalam satu kategori,
-/// misalnya semua gunung setelah kartu "Gunung" diketuk.
+/// Halaman daftar semua destinasi dalam satu kategori.
 class CategoryScreen extends StatefulWidget {
   const CategoryScreen({super.key, required this.category});
 

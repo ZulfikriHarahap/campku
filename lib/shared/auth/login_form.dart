@@ -48,8 +48,7 @@ class _LoginFormState extends State<LoginForm> {
       });
       return;
     }
-    // Hapus halaman login dari riwayat supaya tombol kembali tidak
-    // membawa pengguna ke form masuk lagi.
+    // Hapus halaman login dari riwayat supaya tombol kembali tidak membawa pengguna ke form masuk lagi.
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute<void>(builder: (_) => const DashboardScreen()),
       (route) => false,

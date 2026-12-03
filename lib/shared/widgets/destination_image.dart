@@ -5,8 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:campku/shared/theme/app_theme.dart';
 import 'package:campku/shared/data/destinations_data.dart';
 
-/// Foto destinasi. Prioritas: foto yang diunggah admin (dari database), lalu
-/// aset lokal `assets/images/<slug>.jpg`, lalu ilustrasi lanskap.
+/// Foto destinasi.
 class DestinationImage extends StatelessWidget {
   const DestinationImage({super.key, required this.destination});
 
@@ -29,14 +28,7 @@ class DestinationImage extends StatelessWidget {
       );
     }
 
-    return Image.asset(
-      d.imageAsset,
-      fit: BoxFit.cover,
-      width: double.infinity,
-      height: double.infinity,
-      semanticLabel: d.name,
-      errorBuilder: (context, error, stackTrace) => _fallback(),
-    );
+    return _fallback();
   }
 
   Widget _fallback() => LandscapeArt(

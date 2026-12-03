@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:campku/shared/widgets/curved_layout.dart';
 
 import 'package:campku/shared/theme/app_theme.dart';
+import 'package:campku/shared/widgets/photo_permission.dart';
 import 'package:campku/shared/data/destinations_data.dart';
 import 'package:campku/shared/data/camp_data.dart';
 import 'package:campku/shared/data/tent_data.dart';
@@ -49,6 +50,9 @@ class _PaymentScreenState extends State<PaymentScreen> {
   }
 
   Future<void> _pickProof() async {
+    if (!await askPhotoPermission(context, purpose: 'memilih bukti pembayaran')) {
+      return;
+    }
     try {
       final file = await ImagePicker().pickImage(
         source: ImageSource.gallery,

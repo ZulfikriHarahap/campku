@@ -11,9 +11,7 @@ import 'package:campku/shared/data/destinations_data.dart';
 import 'package:campku/shared/data/tent_data.dart';
 import 'package:campku/shared/services/auth_service.dart';
 
-/// Data booking disimpan di Firestore koleksi `bookings`; bukti pembayaran
-/// (foto) disimpan terpisah di `payment_proofs/{idBooking}` supaya hanya
-/// pemilik dan admin yang bisa membacanya.
+/// Booking disimpan di `bookings`, bukti pembayarannya terpisah di `payment_proofs`.
 class BookingService extends ChangeNotifier {
   BookingService._();
 
@@ -25,8 +23,7 @@ class BookingService extends ChangeNotifier {
 
   StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _sub;
 
-  /// Mulai mendengarkan Firestore (koleksi `bookings`). Dipanggil setelah
-  /// login. Tidak dipanggil di tes, jadi tes tetap memakai data lokal.
+  /// Mulai mendengarkan Firestore (koleksi `bookings`).
   void start() {
     if (_sub != null) return;
     _sub = _db.collection('bookings').orderBy('createdAt').snapshots().listen(
@@ -48,9 +45,7 @@ class BookingService extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Menjalankan penulisan Firestore tanpa menunggu hasilnya; hanya aktif
-  /// bila listener berjalan (bukan di tes). Jika gagal, listener
-  /// mengembalikan data ke kondisi di server.
+  /// Menjalankan penulisan Firestore tanpa menunggu hasilnya; hanya aktif bila listener berjalan (bukan di tes).
   void _sync(Future<void> Function() op) {
     if (_sub == null) return;
     op().catchError((Object e) => debugPrint('BookingService: $e'));
@@ -90,8 +85,7 @@ class BookingService extends ChangeNotifier {
   bool _overlaps(Booking b, DateTime checkIn, DateTime checkOut) =>
       b.checkIn.isBefore(checkOut) && checkIn.isBefore(b.checkOut);
 
-  /// Jumlah unit tipe tenda [tentTypeId] yang sudah terpakai booking aktif
-  /// (bukan yang ditolak) pada rentang tanggal [checkIn]..[checkIn]+[nights].
+  /// Jumlah unit tenda yang terpakai booking aktif pada rentang tanggal tertentu.
   int bookedUnits({
     required String tentTypeId,
     required DateTime checkIn,
@@ -106,9 +100,7 @@ class BookingService extends ChangeNotifier {
         .length;
   }
 
-  /// Sisa stok [tent] yang masih bisa dibooking untuk [checkIn] sebanyak
-  /// [nights] malam. Bisa dipakai untuk menampilkan sisa stok per tanggal
-  /// sebelum user melanjutkan ke pembayaran.
+  /// Sisa stok [tent] yang masih bisa dibooking untuk [checkIn] sebanyak [nights] malam.
   int availableStock(TentType tent, DateTime checkIn, int nights) {
     final terpakai = bookedUnits(
       tentTypeId: tent.id,
@@ -121,9 +113,7 @@ class BookingService extends ChangeNotifier {
 
   // ── BUAT BOOKING (user) ──────────────────────
 
-  /// Membuat booking baru untuk akun yang sedang masuk. Melempar
-  /// [StateError] jika belum masuk atau stok tipe tenda ini sudah habis
-  /// untuk tanggal yang dipilih.
+  /// Membuat booking baru untuk akun yang sedang masuk.
   Booking create({
     required String destinationName,
     required Camp camp,
@@ -165,8 +155,7 @@ class BookingService extends ChangeNotifier {
     return booking;
   }
 
-  /// Membuat booking beserta bukti pembayarannya lalu menyimpan keduanya ke
-  /// Firestore. Melempar [StateError] jika gagal (cache lokal dikembalikan).
+  /// Membuat booking beserta bukti pembayarannya lalu menyimpan keduanya ke Firestore.
   Future<Booking> createWithProof({
     required String destinationName,
     required Camp camp,
@@ -208,8 +197,7 @@ class BookingService extends ChangeNotifier {
     return booking;
   }
 
-  /// Mengambil foto bukti pembayaran dari Firestore (pemilik booking atau
-  /// admin). Mengembalikan `null` jika tidak ada.
+  /// Mengambil foto bukti pembayaran dari Firestore (pemilik booking atau admin).
   Future<Uint8List?> loadProof(String bookingId) async {
     final snap = await _db.collection('payment_proofs').doc(bookingId).get();
     final raw = snap.data()?['image'];
@@ -224,10 +212,7 @@ class BookingService extends ChangeNotifier {
     _setApproval(id, BookingApproval.disetujui);
   }
 
-  /// Menolak booking. Karena stok dihitung dinamis per tanggal lewat
-  /// [availableStock] (yang mengecualikan booking berstatus ditolak),
-  /// menolak booking otomatis membebaskan kembali slot tanggalnya untuk
-  /// dibooking user lain.
+  /// Menolak booking.
   void reject(String id) {
     _requireAdmin();
     if (findById(id) == null) {
@@ -236,11 +221,7 @@ class BookingService extends ChangeNotifier {
     _setApproval(id, BookingApproval.ditolak);
   }
 
-  /// Menghapus booking dari riwayat secara permanen (berbeda dari
-  /// [reject], yang hanya mengubah status). Karena stok dihitung dinamis
-  /// dari daftar booking aktif lewat [availableStock], menghapus booking
-  /// otomatis mengembalikan stok tanggalnya seperti semula.
-  /// Mengembalikan `false` jika id tidak ditemukan.
+  /// Menghapus booking dari riwayat secara permanen (berbeda dari [reject], yang hanya mengubah status).
   bool delete(String id) {
     _requireAdmin();
     final before = _items.length;

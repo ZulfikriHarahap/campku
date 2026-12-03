@@ -15,7 +15,6 @@ import 'package:campku/admin/screens/tent_form_screen.dart';
 // ── DESTINASI ───────────────────────────────
 
 /// Membuka form tambah ([existing] kosong) atau edit destinasi.
-/// Mengembalikan destinasi yang tersimpan, atau `null` jika dibatalkan.
 Future<Destination?> openDestinationForm(
   BuildContext context, {
   Destination? existing,
@@ -27,8 +26,7 @@ Future<Destination?> openDestinationForm(
   );
 }
 
-/// Menampilkan dialog konfirmasi lalu menghapus destinasi (beserta camp
-/// dan tipe tendanya). Mengembalikan `true` jika benar-benar terhapus.
+/// Menampilkan dialog konfirmasi lalu menghapus destinasi (beserta camp dan tipe tendanya).
 Future<bool> confirmDeleteDestination(
   BuildContext context,
   Destination d,
@@ -65,8 +63,7 @@ Future<Camp?> openCampForm(
   );
 }
 
-/// Menampilkan dialog konfirmasi lalu menghapus camp (beserta tipe
-/// tendanya). Mengembalikan `true` jika benar-benar terhapus.
+/// Menampilkan dialog konfirmasi lalu menghapus camp (beserta tipe tendanya).
 Future<bool> confirmDeleteCamp(BuildContext context, Camp c) async {
   final ok = await _confirm(
     context,
@@ -100,7 +97,6 @@ Future<TentType?> openTentForm(
 }
 
 /// Menampilkan dialog konfirmasi lalu menghapus tipe tenda.
-/// Mengembalikan `true` jika benar-benar terhapus.
 Future<bool> confirmDeleteTent(BuildContext context, TentType t) async {
   final ok = await _confirm(
     context,

@@ -8,10 +8,6 @@ import 'package:campku/admin/services/admin_write_error.dart';
 import 'package:campku/shared/services/camp_service.dart';
 
 /// Form untuk menambah atau mengedit camp di dalam satu [destination].
-///
-/// Sesuai mini SRS, camp hanya punya dua data: nama, dan destinasi
-/// terkait — destinasi sudah tetap karena form ini selalu dibuka dari
-/// dalam halaman detail destinasi tersebut.
 class CampFormScreen extends StatefulWidget {
   const CampFormScreen({super.key, required this.destination, this.existing});
 

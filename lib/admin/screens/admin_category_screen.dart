@@ -10,8 +10,7 @@ import 'package:campku/admin/screens/admin_actions.dart';
 import 'package:campku/user/screens/dashboard/destination_detail_screen.dart';
 import 'package:campku/admin/widgets/admin_destination_tile.dart';
 
-/// Daftar destinasi dalam satu kategori untuk admin. Dibuka dengan mengetuk
-/// kartu kategori di halaman Kelola, sama seperti alur pada sisi pengguna.
+/// Daftar destinasi dalam satu kategori untuk admin.
 class AdminCategoryScreen extends StatefulWidget {
   const AdminCategoryScreen({super.key, required this.category});
 

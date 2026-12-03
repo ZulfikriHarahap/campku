@@ -12,9 +12,7 @@ import 'package:campku/user/screens/dashboard/camp_detail_screen.dart';
 
 enum _CampAction { edit, delete }
 
-/// Halaman detail destinasi (FR-03): info singkat lalu daftar camp yang
-/// tersedia (FR-04). Admin bisa mengedit/menghapus destinasi ini serta
-/// menambah, mengedit, dan menghapus camp di dalamnya (FR-08).
+/// Halaman detail destinasi (FR-03)
 class DestinationDetailScreen extends StatefulWidget {
   const DestinationDetailScreen({super.key, required this.destination});
 

@@ -43,12 +43,10 @@ class Booking {
   final DateTime createdAt;
   final BookingApproval approval;
 
-  /// Sudah ada bukti pembayaran yang diunggah (disimpan di koleksi
-  /// `payment_proofs` pada Firestore, dengan id yang sama dengan booking).
+  /// Apakah bukti pembayaran sudah diunggah.
   final bool hasProof;
 
-  /// Booking dengan bukti pembayaran baru dianggap lunas setelah admin
-  /// menyetujuinya. Booking lama tanpa bukti tetap dianggap lunas.
+  /// Booking dengan bukti pembayaran baru dianggap lunas setelah admin menyetujuinya.
   String get paymentStatusLabel {
     if (!hasProof) return 'Lunas';
     return switch (approval) {
@@ -136,8 +134,7 @@ class Booking {
   String get checkInLabel => formatDate(checkIn);
   String get nightsLabel => nights == 1 ? '1 malam' : '$nights malam';
 
-  /// Tanggal checkout (eksklusif), dipakai untuk mengecek tumpang-tindih
-  /// tanggal antar booking saat menghitung stok yang tersedia per tanggal.
+  /// Tanggal checkout (eksklusif), dipakai untuk menghitung stok per tanggal.
   DateTime get checkOut => checkIn.add(Duration(days: nights));
 
   static String formatRupiah(int n) {

@@ -12,9 +12,7 @@ import 'package:campku/admin/screens/admin_logout.dart';
 import 'package:campku/admin/screens/admin_category_screen.dart';
 import 'package:campku/user/screens/dashboard/destination_detail_screen.dart';
 
-/// Tab "Kelola" khusus admin. Tampilannya sama seperti beranda pengguna:
-/// kartu kategori bergambar. Mengetik di kolom pencarian menampilkan hasil
-/// destinasi langsung, dengan tombol tambah, edit, dan hapus.
+/// Tab "Kelola" khusus admin.
 class AdminDestinationsScreen extends StatefulWidget {
   const AdminDestinationsScreen({super.key});
 
@@ -33,8 +31,7 @@ class _AdminDestinationsScreenState extends State<AdminDestinationsScreen> {
   void initState() {
     super.initState();
     _service.addListener(_onChanged);
-    // Ikut refresh saat jumlah camp berubah (ditambah/dihapus dari halaman
-    // detail destinasi), supaya jumlah "N camp" di sini selalu akurat.
+    // Ikut refresh saat jumlah camp berubah.
     _camps.addListener(_onChanged);
   }
 

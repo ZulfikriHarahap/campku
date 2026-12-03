@@ -6,16 +6,12 @@ import 'package:campku/shared/widgets/curved_layout.dart';
 import 'package:image_picker/image_picker.dart';
 
 import 'package:campku/shared/theme/app_theme.dart';
+import 'package:campku/shared/widgets/photo_permission.dart';
 import 'package:campku/shared/data/destinations_data.dart';
 import 'package:campku/admin/services/admin_write_error.dart';
 import 'package:campku/shared/services/destination_service.dart';
 
 /// Form untuk menambah destinasi baru, atau mengedit jika [existing] diisi.
-///
-/// Field dibatasi hanya nama, kategori, dan deskripsi sesuai "Data Utama"
-/// pada mini SRS CampKu (FR-08). Menutup dirinya dengan mengembalikan
-/// [Destination] yang sudah tersimpan lewat `Navigator.pop`, atau `null`
-/// jika dibatalkan.
 class DestinationFormScreen extends StatefulWidget {
   const DestinationFormScreen({super.key, this.existing});
 
@@ -71,6 +67,7 @@ class _DestinationFormScreenState extends State<DestinationFormScreen> {
 
   Future<void> _pickPhoto() async {
     final messenger = ScaffoldMessenger.of(context);
+    if (!await askPhotoPermission(context)) return;
     try {
       final file = await ImagePicker().pickImage(
         source: ImageSource.gallery,
@@ -159,8 +156,7 @@ class _DestinationFormScreenState extends State<DestinationFormScreen> {
     }
   }
 
-  /// Pratinjau foto dan tombol unggah. Foto disimpan bersama data destinasi
-  /// di Firestore, lalu tampil di kartu sesuai destinasinya.
+  /// Pratinjau foto dan tombol unggah.
   Widget _photoSection() {
     final bytes = _photo;
     return Column(

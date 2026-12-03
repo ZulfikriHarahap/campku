@@ -13,13 +13,11 @@ class TentService extends ChangeNotifier {
 
   FirebaseFirestore get _db => FirebaseFirestore.instance;
 
-  final List<TentType> _items = List<TentType>.of(kTentTypes);
+  final List<TentType> _items = <TentType>[];
 
   StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _sub;
 
-  /// Mulai mendengarkan Firestore (koleksi `tent_types`). Dipanggil sekali dari
-  /// `main()` setelah Firebase diinisialisasi. Tidak dipanggil di tes, jadi
-  /// tes tetap memakai data contoh lokal.
+  /// Mulai mendengarkan Firestore (koleksi `tent_types`).
   void start() {
     if (_sub != null) return;
     _sub = FirebaseFirestore.instance
@@ -102,9 +100,7 @@ class TentService extends ChangeNotifier {
       ...t.toMap(),
       'order': _items.length,
     });
-    // Listener Firestore (snapshots) sering sudah memasukkan dokumen ini ke
-    // cache lokal begitu `set()` dipanggil. Tambahkan hanya jika belum ada,
-    // supaya data tidak tampil dobel.
+    // Listener Firestore (snapshots) sering sudah memasukkan dokumen ini ke cache lokal begitu `set()` dipanggil.
     return findById(t.id) ?? _insert(t);
   }
 
@@ -121,7 +117,6 @@ class TentService extends ChangeNotifier {
   }
 
   /// Menghapus tipe tenda dari Firestore.
-  /// Mengembalikan `false` jika id tidak ditemukan.
   Future<bool> remove(String id) async {
     _requireAdmin();
     _requireIndex(id);
@@ -152,8 +147,7 @@ class TentService extends ChangeNotifier {
     return true;
   }
 
-  /// Menyesuaikan stok tipe tenda (delta bisa positif atau negatif),
-  /// stok tidak boleh turun di bawah 0. Khusus admin.
+  /// Menyesuaikan stok tipe tenda (delta bisa positif atau negatif), stok tidak boleh turun di bawah 0.
   void adjustStock(String id, int delta) {
     _requireAdmin();
     final t = findById(id);
@@ -164,20 +158,18 @@ class TentService extends ChangeNotifier {
     update(t.copyWith(stock: newStock < 0 ? 0 : newStock));
   }
 
-  /// Dipanggil oleh [CampService] saat camp dihapus, supaya tipe tenda
-  /// yatim piatu ikut terhapus. Tidak memerlukan login admin karena hanya
-  /// dipanggil dari alur hapus camp yang sudah divalidasi di sana.
+  /// Dipanggil oleh [CampService] saat camp dihapus, supaya tipe tenda yatim piatu ikut terhapus.
   void deleteByCamp(String campId) {
     final before = _items.length;
     _items.removeWhere((t) => t.campId == campId);
     if (_items.length != before) notifyListeners();
   }
 
-  /// Mengembalikan data ke kondisi awal ([kTentTypes]). Untuk pengujian.
+  /// Mengosongkan data lalu mengisinya dengan [seed]. Untuk pengujian.
   @visibleForTesting
-  void reset() {
+  void reset([List<TentType> seed = const []]) {
     _items.clear();
-    _items.addAll(kTentTypes);
+    _items.addAll(seed);
     notifyListeners();
   }
 

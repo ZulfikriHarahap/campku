@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 
-// ─────────────────────────────────────────────
-// WARNA
-// ─────────────────────────────────────────────
+// ───────────────────────────────────────────── WARNA ─────────────────────────────────────────────
 const Color kPrimary = Color(0xFF1C6EA4); // Biru langit tua
 const Color kPrimaryLight = Color(0xFF3B93CE); // Biru langit
 const Color kAccent = Color(0xFFD97706); // Amber (ikon, badge)

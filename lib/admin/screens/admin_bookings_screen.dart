@@ -9,11 +9,7 @@ import 'package:campku/shared/services/booking_service.dart';
 import 'package:campku/admin/screens/admin_logout.dart';
 import 'package:campku/user/screens/booking/ticket_screen.dart';
 
-/// Tab "Booking" khusus admin: seluruh data booking dari semua user
-/// (FR-10), dengan filter status dan aksi setuju/tolak untuk yang masih
-/// menunggu persetujuan. Menandai booking selesai (menghapusnya secara
-/// permanen) dilakukan dari dalam tiket (lihat [TicketScreen]), bukan
-/// lewat menu di daftar ini.
+/// Tab Booking khusus admin untuk menyetujui atau menolak pesanan.
 class AdminBookingsScreen extends StatefulWidget {
   const AdminBookingsScreen({super.key});
 
@@ -88,10 +84,7 @@ class _AdminBookingsScreenState extends State<AdminBookingsScreen> {
     _showMessage('Booking ${b.id} ditolak');
   }
 
-  /// Buka tiket booking. Kalau admin menandainya selesai di dalam tiket,
-  /// [TicketScreen] mengembalikan `true` lewat Navigator.pop, lalu di sini
-  /// tinggal menampilkan pesannya (daftar sudah ikut ter-update sendiri
-  /// lewat listener [_bookings]).
+  /// Buka tiket booking.
   Future<void> _openTicket(Booking b) async {
     final finished = await Navigator.of(context).push<bool>(
       MaterialPageRoute<bool>(builder: (_) => TicketScreen(booking: b)),
@@ -219,8 +212,7 @@ class _AdminBookingsScreenState extends State<AdminBookingsScreen> {
     );
   }
 
-  /// Membuka foto bukti pembayaran dari database dalam dialog yang bisa
-  /// di-zoom.
+  /// Membuka foto bukti pembayaran dari database dalam dialog yang bisa di-zoom.
   Future<void> _showProof(Booking b) {
     return showDialog<void>(
       context: context,

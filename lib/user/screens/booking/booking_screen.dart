@@ -9,10 +9,7 @@ import 'package:campku/shared/data/booking_data.dart';
 import 'package:campku/shared/services/booking_service.dart';
 import 'package:campku/user/screens/booking/payment_screen.dart';
 
-/// Langkah 1 alur booking (FR-05): pilih tanggal check-in dan jumlah
-/// malam, sistem menghitung total harga secara langsung. Stok yang
-/// ditampilkan mengikuti tanggal & jumlah malam yang dipilih (stok per
-/// tanggal), bukan hanya stok total tipe tenda.
+/// Langkah pertama booking: pilih tanggal dan jumlah malam.
 class BookingScreen extends StatefulWidget {
   const BookingScreen({
     super.key,
@@ -40,8 +37,7 @@ class _BookingScreenState extends State<BookingScreen> {
     super.initState();
     final now = DateTime.now();
     _checkIn = DateTime(now.year, now.month, now.day + 1);
-    // Ikut update kalau ada booking lain yang masuk/ditolak selagi layar
-    // ini terbuka, supaya sisa stok untuk tanggal ini tetap akurat.
+    // Ikut update saat ada booking lain agar sisa stok tetap akurat.
     _bookings.addListener(_onBookingsChanged);
   }
 
@@ -57,8 +53,7 @@ class _BookingScreenState extends State<BookingScreen> {
 
   int get _total => widget.tent.price * _nights;
 
-  /// Sisa stok tipe tenda ini khusus untuk kombinasi [_checkIn] dan
-  /// [_nights] yang sedang dipilih (stok per tanggal), bukan stok total.
+  /// Sisa stok untuk tanggal dan jumlah malam yang dipilih, bukan stok total.
   int get _available => _bookings.availableStock(widget.tent, _checkIn, _nights);
 
   Future<void> _pickDate() async {

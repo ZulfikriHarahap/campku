@@ -6,13 +6,7 @@ import 'package:campku/shared/data/booking_data.dart';
 import 'package:campku/shared/services/auth_service.dart';
 import 'package:campku/shared/services/booking_service.dart';
 
-/// Tiket/bukti booking (FR-07). Dipakai dua kali: langsung setelah
-/// pembayaran ([justPaid] true, dengan tombol "Selesai" yang hanya
-/// menutup layar), dan saat dibuka kembali dari daftar riwayat booking
-/// ([justPaid] false). Saat dibuka admin dari riwayat, tombolnya juga
-/// bertuliskan "Selesai" tapi berfungsi menandai booking ini selesai
-/// dengan menghapusnya dari riwayat (stok tanggalnya otomatis kembali
-/// seperti semula); untuk pengguna biasa tombolnya "Tutup" saja.
+/// Tiket/bukti booking (FR-07).
 class TicketScreen extends StatefulWidget {
   const TicketScreen({
     super.key,
@@ -32,8 +26,7 @@ class _TicketScreenState extends State<TicketScreen> {
   bool get justPaid => widget.justPaid;
   bool get _isAdmin => AuthService.currentUser?.isAdmin ?? false;
 
-  /// Tombol ini menghapus booking (bukan hanya menutup layar) hanya saat
-  /// admin membuka riwayat booking yang bukan baru saja dibayar.
+  /// Tombol hapus hanya tampil untuk admin pada riwayat booking.
   bool get _finishesBooking => !justPaid && _isAdmin;
 
   Color get _approvalColor => switch (booking.approval) {

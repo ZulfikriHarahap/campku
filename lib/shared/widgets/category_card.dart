@@ -5,7 +5,6 @@ import 'package:campku/shared/theme/app_theme.dart';
 import 'package:campku/shared/widgets/destination_image.dart';
 
 /// Kartu kategori bergambar (foto latar, label, dan jumlah destinasi).
-/// Dipakai bersama oleh beranda pengguna dan halaman Kelola admin.
 class CategoryCard extends StatelessWidget {
   const CategoryCard({
     super.key,

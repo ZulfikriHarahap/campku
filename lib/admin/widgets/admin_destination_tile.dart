@@ -6,8 +6,7 @@ import 'package:campku/shared/widgets/destination_image.dart';
 
 enum _TileAction { edit, delete }
 
-/// Baris destinasi untuk halaman Kelola admin: foto kecil, nama, kategori,
-/// jumlah camp, dan menu Edit/Hapus.
+/// Baris destinasi untuk halaman Kelola admin
 class AdminDestinationTile extends StatelessWidget {
   const AdminDestinationTile({
     super.key,

@@ -22,9 +22,9 @@ class ChatbotScreen extends StatefulWidget {
 
 class _ChatbotScreenState extends State<ChatbotScreen> {
   static const _suggestions = [
-    '5 orang budget 1 juta',
     'Rekomendasi gunung',
     'Rekomendasi danau',
+
   ];
 
   final _session = ChatbotSession();
@@ -32,10 +32,7 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
   final _scroll = ScrollController();
   final _messages = <_ChatMessage>[
     const _ChatMessage(
-      'Halo! Saya asisten CampKu. Ceritakan rencanamu, misalnya '
-      '**"5 orang budget 1 juta"** atau '
-      '**"kami lima orang mau ke danau, bawa seratus ribu"**, untuk saya '
-      'carikan tenda yang cocok.',
+      'Halo! Saya asisten CampKu. Ceritakan rencanamu',
       fromUser: false,
     ),
   ];
@@ -59,8 +56,6 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
     });
     _scrollToEnd();
 
-    // Jeda minimal supaya terasa seperti sedang mengetik. Jika aturan tidak
-    // paham, jawaban menunggu Gemini (maksimal 10 detik).
     final minDelay = Future<void>.delayed(const Duration(milliseconds: 450));
     String answer;
     try {

@@ -22,6 +22,8 @@ import 'package:campku/user/screens/booking/my_bookings_screen.dart';
 import 'package:campku/user/screens/chat/chatbot_screen.dart';
 import 'package:campku/user/screens/profile/edit_profile_screen.dart';
 import 'package:campku/user/screens/profile/change_password_screen.dart';
+import 'package:campku/user/screens/profile/help_screen.dart';
+import 'package:campku/user/screens/profile/about_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -47,9 +49,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   Set<String> get _favorites => AuthService.favorites;
   bool get _isAdmin => _user?.isAdmin ?? false;
 
-  /// Admin hanya mengatur CRUD & persetujuan booking, jadi tidak punya tab
-  /// Beranda, Favorit, maupun Profil — keluar lewat tombol di kanan atas.
-  /// Admin: Kelola, Booking. Pengguna: Beranda, Favorit, Tiket, Profil.
+  /// Indeks tab Profil milik pengguna (admin tidak punya tab ini).
   int get _profileIndex => 3;
 
   @override
@@ -87,8 +87,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   // ── STATE HELPERS ─────────────────────────
 
   List<Destination> get _filtered {
-    // Setiap kata kunci harus cocok di nama, kategori, atau deskripsi,
-    // jadi urutan kata tidak berpengaruh ("sibayak gunung" = "gunung sibayak").
+    // Setiap kata kunci harus cocok di nama, kategori, atau deskripsi.
     final words = _query
         .trim()
         .toLowerCase()
@@ -202,16 +201,20 @@ class _DashboardScreenState extends State<DashboardScreen> {
           surfaceTintColor: Colors.transparent,
           indicatorColor: kPrimary.withAlpha(30),
           destinations: _isAdmin
-              ? const [
-            NavigationDestination(
+              ? [
+            const NavigationDestination(
               icon: Icon(Icons.dashboard_customize_outlined),
               selectedIcon:
               Icon(Icons.dashboard_customize, color: kPrimary),
               label: 'Kelola',
             ),
             NavigationDestination(
-              icon: Icon(Icons.fact_check_outlined),
-              selectedIcon: Icon(Icons.fact_check, color: kPrimary),
+              icon: Badge(
+                isLabelVisible: _bookings.pending.isNotEmpty,
+                label: Text('${_bookings.pending.length}'),
+                child: const Icon(Icons.fact_check_outlined),
+              ),
+              selectedIcon: const Icon(Icons.fact_check, color: kPrimary),
               label: 'Booking',
             ),
           ]
@@ -221,13 +224,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
               selectedIcon: Icon(Icons.home_rounded, color: kPrimary),
               label: 'Beranda',
             ),
-            NavigationDestination(
-              icon: Badge(
-                isLabelVisible: _favorites.isNotEmpty,
-                label: Text('${_favorites.length}'),
-                child: const Icon(Icons.favorite_border),
-              ),
-              selectedIcon: const Icon(Icons.favorite, color: kPrimary),
+            const NavigationDestination(
+              icon: Icon(Icons.favorite_border),
+              selectedIcon: Icon(Icons.favorite, color: kPrimary),
               label: 'Favorit',
             ),
             const NavigationDestination(
@@ -269,9 +268,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       slivers: [
         SliverToBoxAdapter(child: _homeHeader()),
-        // Saat mencari, hasil langsung tampil di bawah kolom pencarian
-        // (kartu kategori disembunyikan supaya hasil tidak terdorong keluar
-        // layar). Tanpa kata kunci, jelajah destinasi lewat kartu kategori.
+        // Saat mencari, kartu kategori disembunyikan agar hasil langsung terlihat.
         SliverCurvedBody(
           sliver: query.isEmpty
               ? SliverToBoxAdapter(child: _categoryCards())
@@ -709,9 +706,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   onTap: _openChangePassword,
                 ),
               ]),
-              // Admin hanya perlu mengelola akunnya sendiri; info umum
-              // seperti Bantuan & Tentang Aplikasi hanya tampil untuk
-              // pengguna, dan ditampilkan statis (bukan menu yang dibuka).
+              // Bantuan dan Tentang aplikasi hanya tampil untuk pengguna.
               if (!admin) ...[
                 const SizedBox(height: 20),
                 Text(
@@ -724,13 +719,23 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ),
                 const SizedBox(height: 8),
                 _menuCard([
-                  _staticInfoTile(
+                  _menuTile(
                     icon: Icons.help_outline,
                     title: 'Bantuan',
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const HelpScreen(),
+                      ),
+                    ),
                   ),
-                  _staticInfoTile(
+                  _menuTile(
                     icon: Icons.info_outline,
                     title: 'Tentang aplikasi',
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const AboutScreen(),
+                      ),
+                    ),
                   ),
                 ]),
               ],
@@ -785,18 +790,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
       leading: Icon(icon, color: kPrimary),
       title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
       trailing: const Icon(Icons.chevron_right, color: kTextMuted),
-    );
-  }
-
-  /// Baris info statis (tidak bisa diketuk, tanpa panah navigasi) — untuk
-  /// informasi yang cukup dibaca langsung tanpa membuka halaman/dialog lain.
-  Widget _staticInfoTile({
-    required IconData icon,
-    required String title,
-  }) {
-    return ListTile(
-      leading: Icon(icon, color: kPrimary),
-      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
     );
   }
 

@@ -8,11 +8,6 @@ import 'package:campku/shared/services/auth_service.dart';
 import 'package:campku/shared/services/tent_service.dart';
 
 /// Penyimpanan camp yang bisa diubah oleh admin (FR-08).
-///
-/// Data dibaca dari koleksi Firestore `camps` lewat [start]. Metode [create],
-/// [edit], dan [remove] menulis ke Firestore; [add], [update], dan [delete]
-/// hanya memperbarui cache lokal (dipakai tes). Setiap camp terhubung ke satu
-/// destinasi lewat [Camp.destinationSlug].
 class CampService extends ChangeNotifier {
   CampService._();
 
@@ -20,13 +15,11 @@ class CampService extends ChangeNotifier {
 
   FirebaseFirestore get _db => FirebaseFirestore.instance;
 
-  final List<Camp> _items = List<Camp>.of(kCamps);
+  final List<Camp> _items = <Camp>[];
 
   StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _sub;
 
-  /// Mulai mendengarkan Firestore (koleksi `camps`). Dipanggil sekali dari
-  /// `main()` setelah Firebase diinisialisasi. Tidak dipanggil di tes, jadi
-  /// tes tetap memakai data contoh lokal.
+  /// Mulai mendengarkan Firestore (koleksi `camps`).
   void start() {
     if (_sub != null) return;
     _sub = FirebaseFirestore.instance
@@ -113,9 +106,7 @@ class CampService extends ChangeNotifier {
       ...c.toMap(),
       'order': _items.length,
     });
-    // Listener Firestore (snapshots) sering sudah memasukkan dokumen ini ke
-    // cache lokal begitu `set()` dipanggil. Tambahkan hanya jika belum ada,
-    // supaya data tidak tampil dobel.
+    // Listener Firestore (snapshots) sering sudah memasukkan dokumen ini ke cache lokal begitu `set()` dipanggil.
     return findById(c.id) ?? _insert(c);
   }
 
@@ -132,7 +123,6 @@ class CampService extends ChangeNotifier {
   }
 
   /// Menghapus camp beserta tipe tendanya dari Firestore.
-  /// Mengembalikan `false` jika id tidak ditemukan.
   Future<bool> remove(String id) async {
     _requireAdmin();
     _requireIndex(id);
@@ -159,7 +149,6 @@ class CampService extends ChangeNotifier {
   }
 
   /// Menghapus camp beserta seluruh tipe tenda yang terhubung.
-  /// Mengembalikan `false` jika id tidak ditemukan.
   bool delete(String id) {
     _requireAdmin();
     final i = _items.indexWhere((c) => c.id == id);
@@ -170,10 +159,7 @@ class CampService extends ChangeNotifier {
     return true;
   }
 
-  /// Dipanggil oleh [DestinationService] saat destinasi dihapus, supaya
-  /// camp yatim piatu (dan tenda-tendanya) ikut terhapus. Tidak memerlukan
-  /// login admin karena hanya dipanggil dari alur hapus destinasi yang
-  /// sudah divalidasi di sana.
+  /// Dipanggil saat destinasi dihapus agar camp dan tendanya ikut terhapus.
   void deleteByDestination(String destinationSlug) {
     final ids = _items
         .where((c) => c.destinationSlug == destinationSlug)
@@ -187,11 +173,11 @@ class CampService extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Mengembalikan data ke kondisi awal ([kCamps]). Untuk pengujian.
+  /// Mengosongkan data lalu mengisinya dengan [seed]. Untuk pengujian.
   @visibleForTesting
-  void reset() {
+  void reset([List<Camp> seed = const []]) {
     _items.clear();
-    _items.addAll(kCamps);
+    _items.addAll(seed);
     notifyListeners();
   }
 

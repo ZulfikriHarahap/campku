@@ -4,8 +4,7 @@ import 'package:flutter/services.dart';
 
 import 'package:campku/shared/theme/app_theme.dart';
 
-/// Kerangka halaman login & register: header biru melengkung berisi logo,
-/// dan judul, lalu kartu putih berisi form.
+/// Kerangka halaman login dan register.
 class AuthLayout extends StatelessWidget {
   const AuthLayout({
     super.key,
@@ -156,9 +155,7 @@ class AuthErrorBanner extends StatelessWidget {
   }
 }
 
-// ─────────────────────────────────────────────
-// VALIDATOR
-// ─────────────────────────────────────────────
+// ───────────────────────────────────────────── VALIDATOR ─────────────────────────────────────────────
 String? validateEmail(String? value) {
   final v = value?.trim() ?? '';
   if (v.isEmpty) return 'Masukkan email.';

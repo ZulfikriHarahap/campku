@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 
+import 'test_data.dart';
+
 import 'package:campku/shared/data/camp_data.dart';
 import 'package:campku/shared/data/destinations_data.dart';
 import 'package:campku/shared/data/tent_data.dart';

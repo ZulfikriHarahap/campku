@@ -2,11 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:campku/shared/data/destinations_data.dart';
 
-/// Tombol "Booking Tenda". Sifatnya statis: belum ada proses pemesanan,
-/// hanya menampilkan dialog pemberitahuan.
-///
-/// Untuk membuat fitur booking sungguhan, ganti isi [showBookingInfo]
-/// dengan navigasi ke halaman pemesanan.
+/// Tombol "Booking Tenda".
 class BookingButton extends StatelessWidget {
   const BookingButton({super.key, required this.destination});
 

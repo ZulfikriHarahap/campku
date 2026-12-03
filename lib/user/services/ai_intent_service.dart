@@ -5,25 +5,15 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 
 /// Model Gemini yang dipakai lewat Firebase AI Logic (Gemini Developer API).
-///
-/// Ini model stabil, murah, dan cepat untuk tugas teks singkat. Daftar model
-/// yang didukung bisa berubah: cek https://firebase.google.com/docs/ai-logic/models
-/// dan ganti nilai ini jika modelnya sudah dihentikan.
 const String kGeminiModel = 'gemini-3.5-flash-lite';
 
-/// Batas waktu menunggu Gemini. Lewat dari ini, chatbot memakai jawaban
-/// cadangan.
+/// Batas waktu menunggu Gemini.
 const Duration kAiTimeout = Duration(seconds: 10);
 
-/// Mengirim [message] ke AI dan mengembalikan teks JSON hasilnya, atau `null`
-/// jika gagal. Dibuat sebagai tipe fungsi supaya mudah diganti saat tes.
+/// Mengirim [message] ke AI dan mengembalikan teks JSON hasilnya, atau `null` jika gagal.
 typedef IntentFetcher = Future<String?> Function(String message);
 
 /// Hasil pembacaan maksud pesan pengguna oleh AI.
-///
-/// AI hanya **menerjemahkan kalimat menjadi data**. Harga, stok, dan daftar
-/// tenda tetap dihitung oleh kode dari Firestore, jadi AI tidak bisa
-/// mengarang tenda atau harga yang tidak ada.
 class AiIntent {
   const AiIntent({
     required this.intent,
@@ -49,8 +39,7 @@ class AiIntent {
     'Air Terjun',
   ];
 
-  /// Membaca JSON dari AI. Mengembalikan `null` jika bentuknya tidak valid.
-  /// Nilai yang tidak masuk akal dibuang, bukan dipercaya begitu saja.
+  /// Membaca JSON dari AI.
   static AiIntent? parse(String? raw) {
     if (raw == null || raw.trim().isEmpty) return null;
     try {
@@ -103,8 +92,7 @@ Aturan:
 - categories hanya dari: Gunung, Danau, Sungai, Hutan, Air Terjun. Kosong jika tidak disebut.
 ''';
 
-  /// Mengirim [message] ke Gemini. Mengembalikan teks JSON, atau `null` jika
-  /// Firebase belum siap, jaringan gagal, atau waktu habis.
+  /// Mengirim [message] ke Gemini.
   static Future<String?> fetch(String message) async {
     if (Firebase.apps.isEmpty) return null;
     try {
@@ -130,8 +118,7 @@ Aturan:
         ),
       );
 
-      // Hanya teks pesan yang dikirim. Nama, email, dan data booking
-      // pengguna tidak ikut dikirim ke AI.
+      // Hanya teks pesan yang dikirim.
       final response = await model
           .generateContent([Content.text('Pesan pengguna: """$message"""')])
           .timeout(kAiTimeout);

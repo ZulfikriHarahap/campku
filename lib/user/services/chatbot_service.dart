@@ -7,22 +7,7 @@ import 'package:campku/shared/services/camp_service.dart';
 import 'package:campku/shared/services/destination_service.dart';
 import 'package:campku/shared/services/tent_service.dart';
 
-/// Chatbot CampKu untuk **rekomendasi tenda**: aturan lebih dulu, Gemini
-/// sebagai cadangan.
-///
-/// Alurnya (lihat [replyAsync]):
-/// 1. **Aturan** (pola angka dan kata kategori) mencoba menjawab dulu. Cepat,
-///    gratis, dan bekerja tanpa internet.
-/// 2. Jika aturan tidak paham, pesan dikirim ke **Gemini** (Firebase AI Logic)
-///    yang hanya menerjemahkan kalimat menjadi data (jumlah orang, budget,
-///    malam, kategori). Contoh: "lima orang bawa satu juta".
-/// 3. Hasil dari AI dihitung oleh kode yang sama dengan jalur aturan, dari
-///    data Firestore. AI tidak pernah menulis jawaban atau harga sendiri.
-///
-/// Jika AI gagal (offline, kuota habis, waktu habis), pengguna mendapat
-/// jawaban cadangan biasa.
-///
-/// Teks balasan boleh memakai `**tebal**`.
+/// Chatbot rekomendasi tenda: aturan menjawab lebih dulu, Gemini hanya sebagai cadangan membaca maksud.
 class ChatbotService {
   ChatbotService._();
 
@@ -36,7 +21,6 @@ class ChatbotService {
       );
 
   /// Seperti [reply], tetapi jika aturan tidak paham, pesan dibaca oleh AI.
-  /// Dipakai oleh layar chat.
   static Future<String> replyAsync(String message,
           {ChatbotSession? session}) =>
       buildReplyAsync(
@@ -48,7 +32,6 @@ class ChatbotService {
       );
 
   /// Versi [replyAsync] dengan data dan pemanggil AI dari luar (untuk tes).
-  /// [fetch] kosong = memakai Gemini sungguhan.
   static Future<String> buildReplyAsync(
     String message, {
     ChatbotSession? session,
@@ -139,8 +122,7 @@ class ChatbotService {
     return kBotFallback;
   }
 
-  /// `true` jika pengguna menyebut kategori sebagai tujuan: "saya mau pergi ke
-  /// danau", "cari gunung", atau hanya "danau".
+  /// `true` jika pengguna menyebut kategori sebagai tujuan
   static bool _wantsCategoryTrip(String text, Set<String> categories) {
     if (categories.isEmpty) return false;
     if (_tokens(text).length <= 2) return true; // hanya menyebut kategorinya
@@ -167,8 +149,7 @@ class ChatbotService {
     ]);
   }
 
-  /// Menggabungkan angka dari pesan ini dengan ingatan percakapan, lalu
-  /// menyusun rekomendasi. Dipakai oleh jalur aturan dan jalur AI.
+  /// Menggabungkan angka dari pesan ini dengan ingatan percakapan, lalu menyusun rekomendasi.
   static String _mergeAndRecommend(
     ChatbotSession s, {
     required int? people,
@@ -207,8 +188,7 @@ class ChatbotService {
 
   // ── PENGAMBILAN ANGKA DARI KALIMAT ─────────
 
-  /// Huruf kecil, dan titik/koma pemisah ribuan dibuang ("1.000.000" jadi
-  /// "1000000").
+  /// Huruf kecil, dan titik/koma pemisah ribuan dibuang ("1.000.000" jadi "1000000").
   static String _clean(String s) => s
       .toLowerCase()
       .replaceAllMapped(RegExp(r'(?<=\d)[.,](?=\d{3}(?!\d))'), (_) => '');
@@ -377,8 +357,7 @@ class ChatbotService {
     return out.toString().trim();
   }
 
-  /// Semua susunan tenda (satu tenda, atau dua tenda di camp yang sama)
-  /// yang muat untuk [people] orang dan stoknya masih ada.
+  /// Semua susunan tenda (satu atau dua tenda di camp yang sama) yang muat dan stoknya ada.
   static List<_Option> _options(
     int people,
     Set<String> categories,
@@ -422,8 +401,7 @@ class ChatbotService {
     return options;
   }
 
-  /// Daftar destinasi dalam kategori yang diminta beserta harga tenda
-  /// termurah, lalu meminta jumlah orang dan budget.
+  /// Daftar destinasi dalam kategori yang diminta beserta harga tenda termurah, lalu meminta jumlah orang dan budget.
   static String _categoryOverview(
     Set<String> categories,
     List<Destination> destinations,
@@ -501,9 +479,7 @@ class ChatbotService {
     return words.any((w) => _matches(text, tokens, w));
   }
 
-  /// Kata pendek (3 huruf atau kurang) harus sama persis supaya "hi" tidak
-  /// cocok dengan "hindari". Kata lebih panjang boleh berimbuhan
-  /// ("bayar" cocok dengan "bayarnya").
+  /// Kata pendek (3 huruf atau kurang) harus sama persis supaya "hi" tidak cocok dengan "hindari".
   static bool _matches(String text, Set<String> tokens, String kw) {
     if (kw.contains(' ')) return text.contains(kw);
     if (kw.length <= 3) return tokens.contains(kw);
@@ -511,8 +487,7 @@ class ChatbotService {
   }
 }
 
-/// Ingatan percakapan: jumlah orang, budget, malam, dan kategori yang sudah
-/// disebut, supaya pesan lanjutan seperti "1 orang saja" tetap nyambung.
+/// Ingatan percakapan
 class ChatbotSession {
   int? people;
   int? budget;

@@ -6,8 +6,7 @@ import 'package:campku/shared/auth/login_form.dart';
 import 'package:campku/shared/auth/register_screen.dart';
 import 'package:campku/shared/services/auth_service.dart';
 
-/// Halaman masuk untuk pengguna. Admin punya halaman sendiri
-/// ([AdminLoginScreen]).
+/// Halaman masuk untuk pengguna.
 class LoginScreen extends StatelessWidget {
   const LoginScreen({super.key});
 

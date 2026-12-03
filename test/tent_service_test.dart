@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 
+import 'test_data.dart';
+
 import 'test_session.dart';
 
 import 'package:campku/shared/data/destinations_data.dart';
@@ -39,9 +41,9 @@ void main() {
 
   setUp(() {
     AuthService.setSessionForTest(null);
-    destinations.reset();
-    camps.reset();
-    tents.reset();
+    destinations.reset(kDestinations);
+    camps.reset(kCamps);
+    tents.reset(kTentTypes);
     _loginAsAdmin();
     destinations.add(const Destination(
       slug: 'bukit_contoh',
