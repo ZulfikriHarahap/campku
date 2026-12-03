@@ -2,7 +2,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:campku/data/destinations_data.dart';
+import 'package:campku/shared/data/destinations_data.dart';
 
 Destination _sample({Uint8List? image}) => Destination(
       slug: 'bukit_contoh',

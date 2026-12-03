@@ -1,4 +1,4 @@
-import 'package:campku/services/auth_service.dart';
+import 'package:campku/shared/services/auth_service.dart';
 
 /// Akun tiruan untuk tes. Tes tidak memakai Firebase, jadi sesinya
 /// ditetapkan langsung lewat [AuthService.setSessionForTest].

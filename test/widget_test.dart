@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:campku/main.dart';
-import 'package:campku/services/auth_service.dart';
+import 'package:campku/shared/services/auth_service.dart';
 
 import 'test_session.dart';
 

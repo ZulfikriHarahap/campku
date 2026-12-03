@@ -14,6 +14,7 @@ Aplikasi Flutter untuk menjelajahi destinasi camping, memesan tenda, dan mengelo
 - Tiket digital di tab Tiket untuk memantau status booking (Menunggu / Disetujui / Ditolak).
 - Profil: edit nama dan foto, ubah kata sandi, halaman Bantuan, dan Tentang Aplikasi.
 - Sesi login dipulihkan otomatis saat aplikasi dibuka kembali.
+- **Asisten CampKu (chatbot)**: tombol chat di Beranda. Lihat bagian *Chatbot* di bawah.
 
 ### Admin
 - CRUD destinasi, camp, dan tipe tenda (nama, harga, kapasitas, stok, foto) yang tersimpan di Firestore.
@@ -25,6 +26,7 @@ Aplikasi Flutter untuk menjelajahi destinasi camping, memesan tenda, dan mengelo
 - Flutter / Dart (SDK `^3.13.2`)
 - Firebase Authentication (email & kata sandi)
 - Cloud Firestore, diamankan oleh `firestore.rules`
+- Firebase AI Logic (Gemini Developer API) lewat `firebase_ai`, untuk chatbot
 - `image_picker` untuk foto profil, foto destinasi, dan bukti pembayaran
 - State management sederhana dengan `ChangeNotifier` (tanpa package tambahan)
 - Font Poppins, tema biru langit
@@ -62,13 +64,24 @@ flutter run
 firebase deploy --only firestore:rules --project <ID_PROJECT_FIREBASE>
 ```
 
-4. Isi data contoh (destinasi, camp, tenda) **sekali saja**:
-
-```bash
-flutter run --dart-define=SEED=true
-```
-
+4. Isi data destinasi, camp, dan tenda lewat akun admin di aplikasi (tab **Kelola**) atau lewat Firebase Console. Fungsi `seedFirestore()` di `lib/shared/services/seed_service.dart` belum dipanggil dari aplikasi.
 5. Buat akun admin seperti dijelaskan di bagian *Peran & keamanan*.
+6. (Opsional, untuk chatbot AI) Di Firebase Console buka **AI Services > AI Logic > Get started**, lalu pilih **Gemini Developer API**. Tanpa langkah ini chatbot tetap jalan, tetapi hanya dengan aturan.
+
+## Chatbot
+
+Asisten CampKu memakai pendekatan **hibrida**:
+
+1. **Aturan** (kata kunci dan pola angka) menjawab lebih dulu: rekomendasi tenda dari kalimat seperti "5 orang budget 1 juta". Cepat, gratis, dan jalan tanpa internet.
+2. Jika aturan tidak paham, pesan dikirim ke **Gemini** lewat Firebase AI Logic. AI hanya **menerjemahkan kalimat menjadi data** (jumlah orang, budget, malam, kategori), misalnya "kami lima orang bawa satu juta".
+3. **Hitungan harga, stok, dan daftar tenda tetap dari kode** (data Firestore). AI tidak menulis jawaban atau harga sendiri, jadi tidak bisa mengarang tenda.
+4. Jika AI gagal (offline, kuota habis, waktu habis 10 detik), pengguna mendapat jawaban cadangan biasa.
+
+Chatbot mengingat percakapan selama layar chat terbuka ("danau, budget 100000" lalu "1 orang saja"). Hanya teks pesan yang dikirim ke AI, tanpa nama, email, atau data booking.
+
+Model Gemini diatur di `kGeminiModel` pada `lib/user/services/ai_intent_service.dart`. Daftar model terbaru: <https://firebase.google.com/docs/ai-logic/models>.
+
+> **App Check:** alur AI Logic di Firebase Console dapat mengaktifkan penegakan App Check. Untuk pengembangan, matikan penegakannya di **App Check > APIs > Firebase AI Logic** atau pasang App Check dengan debug provider. Sebelum dirilis ke pengguna, daftarkan provider produksi.
 
 ### Tes
 
@@ -80,11 +93,21 @@ flutter test
 
 ```
 lib/
-├── data/        # Model data (Destination, Camp, TentType, Booking)
-├── services/    # Auth, Firestore, booking, camp, destinasi, tenda, seed (ChangeNotifier)
-├── screens/     # Tampilan per fitur (auth, dashboard, booking, admin, profile)
-├── widgets/     # Komponen UI yang dipakai berulang
-└── theme/       # Warna, tema, dan dekorasi input bersama
+├── main.dart, firebase_options.dart
+├── shared/              # Dipakai admin dan pengguna
+│   ├── auth/            # Login pengguna, register, layout dan form login
+│   ├── data/            # Model data (Destination, Camp, TentType, Booking)
+│   ├── services/        # Auth, booking, camp, destinasi, tenda, seed (Firestore)
+│   ├── theme/           # Warna, tema, dan dekorasi input
+│   └── widgets/         # Komponen UI bersama
+├── user/                # Sisi pengguna
+│   ├── screens/         # dashboard, booking, chat, profile
+│   ├── services/        # Chatbot dan AI (Gemini)
+│   └── widgets/         # Kartu destinasi, tombol booking
+└── admin/               # Sisi admin
+    ├── screens/         # Login admin, kelola destinasi/kategori/camp/tenda, booking
+    ├── services/        # Penanganan galat penulisan admin
+    └── widgets/         # Tile destinasi admin
 test/            # Unit test service dan model
 firestore.rules  # Aturan keamanan Firestore
 ```

@@ -1,9 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:campku/data/camp_data.dart';
-import 'package:campku/data/destinations_data.dart';
-import 'package:campku/data/tent_data.dart';
-import 'package:campku/services/chatbot_service.dart';
+import 'package:campku/shared/data/camp_data.dart';
+import 'package:campku/shared/data/destinations_data.dart';
+import 'package:campku/shared/data/tent_data.dart';
+import 'package:campku/user/services/ai_intent_service.dart';
+import 'package:campku/user/services/chatbot_service.dart';
 
 String _ask(String message, [ChatbotSession? session]) =>
     ChatbotService.buildReply(
@@ -91,6 +92,23 @@ void main() {
       expect(s.categories, isEmpty);
     });
 
+    test('"saya mau pergi ke danau" dipahami sebagai tujuan, bukan kategori', () {
+      final s = ChatbotSession();
+      final first = _ask('saya mau pergi ke danau', s);
+      expect(first, contains('Destinasi **Danau**'));
+      expect(first, contains('berapa orang'));
+      expect(first, isNot(contains('lima kategori')));
+
+      // Hanya menyebut "danau" juga dianggap tujuan.
+      expect(_ask('danau', ChatbotSession()), contains('Destinasi **Danau**'));
+
+      // Lanjutan: kategori Danau tetap diingat.
+      final next = _ask('4 orang', s);
+      expect(next, contains('4 orang'));
+      expect(next, contains('kategori **Danau**'));
+      expect(next, isNot(contains('Gunung')));
+    });
+
     test('budget ditulis "1 juta" dan "1.000.000" sama hasilnya', () {
       final a = _ask('5 orang budget 1 juta');
       final b = _ask('5 orang budget Rp 1.000.000');
@@ -118,22 +136,91 @@ void main() {
       expect(_ask('saya dan 3 teman'), contains('4 orang'));
     });
 
-    test('pertanyaan umum dijawab dari kata kunci', () {
-      expect(_ask('gimana cara pesan tenda?'), contains('Booking Tenda'));
-      expect(_ask('bayarnya gimana'), contains('bukti transfer'));
-      expect(_ask('booking saya belum disetujui'), contains('Menunggu'));
-      expect(_ask('cara simpan favorit'), contains('hati'));
-    });
-
-    test('harga menampilkan rentang dari data', () {
-      final r = _ask('berapa harga tendanya');
-      expect(r, contains('Rp 55.000'));
-      expect(r, contains('Rp 220.000'));
+    test('sapaan dijawab, pertanyaan cara booking/bayar tidak lagi', () {
+      expect(_ask('halo'), contains('asisten CampKu'));
+      expect(_ask('cara bayar'), kBotFallback);
+      expect(_ask('gimana cara booking'), kBotFallback);
     });
 
     test('di luar topik memakai jawaban cadangan', () {
       expect(_ask('presiden indonesia siapa'), kBotFallback);
       expect(_ask('   '), kBotFallback);
+    });
+  });
+
+  group('ChatbotService + AI (Gemini diganti pemalsu)', () {
+    Future<String> askAi(
+      String message,
+      IntentFetcher fetch, [
+      ChatbotSession? session,
+    ]) =>
+        ChatbotService.buildReplyAsync(
+          message,
+          session: session,
+          fetch: fetch,
+          destinations: kDestinations,
+          camps: kCamps,
+          tents: kTentTypes,
+        );
+
+    test('aturan sudah paham: AI tidak dipanggil', () async {
+      var calls = 0;
+      final r = await askAi('5 orang budget 1 juta', (_) async {
+        calls++;
+        return null;
+      });
+      expect(r, contains('Gunung Sibayak'));
+      expect(calls, 0);
+    });
+
+    test('kalimat bebas: AI menerjemahkan, kode yang menghitung', () async {
+      final r = await askAi(
+        'tolong carikan tempat buat lima orang bawa satu juta',
+        (_) async =>
+            '{"intent":"rekomendasi","people":5,"budget":1000000,"categories":[]}',
+      );
+      expect(r, contains('5 orang'));
+      expect(r, contains('Rp 1.000.000'));
+      expect(r, contains('Gunung Sibayak'));
+    });
+
+    test('AI menyebut kategori: hanya kategori itu', () async {
+      final r = await askAi(
+        'kami lima orang mau ke danau, bawa seratus ribu',
+        (_) async =>
+            '{"intent":"rekomendasi","people":5,"budget":100000,"categories":["Danau"]}',
+      );
+      expect(r, contains('kategori **Danau**'));
+      expect(r, isNot(contains('Gunung')));
+    });
+
+    test('AI gagal, JSON rusak, atau di luar topik: jawaban cadangan', () async {
+      expect(await askAi('xyz abc', (_) async => null), kBotFallback);
+      expect(await askAi('xyz abc', (_) async => 'bukan json'), kBotFallback);
+      expect(
+        await askAi('xyz abc', (_) async => throw Exception('offline')),
+        kBotFallback,
+      );
+      expect(
+        await askAi(
+          'xyz abc',
+          (_) async => '{"intent":"lainnya","categories":[]}',
+        ),
+        kBotFallback,
+      );
+    });
+
+    test('nilai tidak masuk akal dari AI dibuang', () {
+      final i = AiIntent.parse(
+        '{"intent":"rekomendasi","people":-3,"budget":0,"nights":9999,'
+        '"categories":["Pantai","Danau"]}',
+      );
+      expect(i, isNotNull);
+      expect(i!.people, isNull);
+      expect(i.budget, isNull);
+      expect(i.nights, isNull);
+      expect(i.categories, {'Danau'});
+      expect(AiIntent.parse('{"intent":"hack"}'), isNull);
     });
   });
 }

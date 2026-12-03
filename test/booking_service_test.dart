@@ -2,15 +2,15 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'test_session.dart';
 
-import 'package:campku/data/destinations_data.dart';
-import 'package:campku/data/camp_data.dart';
-import 'package:campku/data/tent_data.dart';
-import 'package:campku/data/booking_data.dart';
-import 'package:campku/services/auth_service.dart';
-import 'package:campku/services/destination_service.dart';
-import 'package:campku/services/camp_service.dart';
-import 'package:campku/services/tent_service.dart';
-import 'package:campku/services/booking_service.dart';
+import 'package:campku/shared/data/destinations_data.dart';
+import 'package:campku/shared/data/camp_data.dart';
+import 'package:campku/shared/data/tent_data.dart';
+import 'package:campku/shared/data/booking_data.dart';
+import 'package:campku/shared/services/auth_service.dart';
+import 'package:campku/shared/services/destination_service.dart';
+import 'package:campku/shared/services/camp_service.dart';
+import 'package:campku/shared/services/tent_service.dart';
+import 'package:campku/shared/services/booking_service.dart';
 
 const _destination = Destination(
   slug: 'bukit_contoh',
