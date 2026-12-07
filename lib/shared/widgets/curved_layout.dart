@@ -83,9 +83,9 @@ class CurvedCap extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const fullHeight = kCapHeight + kCardRadius;
-    // Kotak putih dipotong supaya hanya sudut atasnya yang membulat.
+    const lipHeight = kCapHeight + 1;
     final lip = SizedBox(
-      height: kCapHeight,
+      height: lipHeight,
       child: ClipRect(
         child: OverflowBox(
           alignment: Alignment.topCenter,
@@ -107,9 +107,11 @@ class CurvedCap extends StatelessWidget {
           const Positioned.fill(
             child: CustomPaint(painter: _DomePainter()),
           ),
-          Positioned.fill(
+          Positioned(
             left: kCardGap,
             right: kCardGap,
+            top: 0,
+            height: lipHeight,
             child: _limitWidth(
               maxWidth == null ? null : maxWidth! - 2 * kCardGap,
               lip,
@@ -145,11 +147,15 @@ class CurvedEnd extends StatelessWidget {
         ),
       ),
     );
-    return Padding(
-      padding: EdgeInsets.fromLTRB(kCardGap, 0, kCardGap, bottomMargin),
-      child: _limitWidth(
-        maxWidth == null ? null : maxWidth! - 2 * kCardGap,
-        lip,
+    // Digeser 1 piksel ke atas agar menutup celah dengan badan kartu.
+    return Transform.translate(
+      offset: const Offset(0, -1),
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(kCardGap, 0, kCardGap, bottomMargin),
+        child: _limitWidth(
+          maxWidth == null ? null : maxWidth! - 2 * kCardGap,
+          lip,
+        ),
       ),
     );
   }
