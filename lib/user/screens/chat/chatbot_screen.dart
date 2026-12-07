@@ -113,7 +113,7 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 itemCount: _suggestions.length,
-                separatorBuilder: (_, __) => const SizedBox(width: 8),
+                separatorBuilder: (_, _) => const SizedBox(width: 8),
                 itemBuilder: (context, i) => ActionChip(
                   label: Text(_suggestions[i]),
                   onPressed: _typing ? null : () => _send(_suggestions[i]),

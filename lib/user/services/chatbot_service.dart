@@ -48,7 +48,11 @@ class ChatbotService {
       camps: camps,
       tents: tents,
     );
-    if (byRules != kBotFallback) return byRules;
+    // Daftar kategori saja belum memakai jumlah orang atau budget; jika pesan
+    // memuat angka dalam huruf ("lima orang"), tanyakan ke AI.
+    final onlyOverview =
+        byRules.startsWith('Destinasi **') && _hasNumberWords(message);
+    if (byRules != kBotFallback && !onlyOverview) return byRules;
 
     // Aturan tidak paham: minta AI membaca maksudnya.
     final fetcher = fetch ?? AiIntentService.fetch;
@@ -471,6 +475,12 @@ class ChatbotService {
   }
 
   // ── PEMBANTU PENCOCOKAN KATA ───────────────
+
+  static bool _hasNumberWords(String message) => _hasAny(_clean(message), const [
+        'satu', 'dua', 'tiga', 'empat', 'lima', 'enam', 'tujuh', 'delapan',
+        'sembilan', 'sepuluh', 'seratus', 'ribu', 'juta', 'setengah',
+        'belas', 'puluh',
+      ]);
 
   static Set<String> _tokens(String text) =>
       RegExp(r'[a-z0-9]+').allMatches(text).map((m) => m.group(0)!).toSet();

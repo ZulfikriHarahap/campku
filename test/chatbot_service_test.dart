@@ -2,9 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'test_data.dart';
 
-import 'package:campku/shared/data/camp_data.dart';
 import 'package:campku/shared/data/destinations_data.dart';
-import 'package:campku/shared/data/tent_data.dart';
 import 'package:campku/user/services/ai_intent_service.dart';
 import 'package:campku/user/services/chatbot_service.dart';
 
@@ -213,6 +211,21 @@ void main() {
       );
       expect(r, contains('kategori **Danau**'));
       expect(r, isNot(contains('Gunung')));
+    });
+
+    test('kategori tanpa angka dalam huruf: AI tidak dipanggil', () async {
+      var calls = 0;
+      final r = await askAi('saya mau pergi ke danau', (_) async {
+        calls++;
+        return null;
+      });
+      expect(r, contains('Danau Toba'));
+      expect(calls, 0);
+    });
+
+    test('kategori dengan angka huruf tetapi AI gagal: daftar kategori', () async {
+      final r = await askAi('lima orang mau ke danau', (_) async => null);
+      expect(r, contains('Danau Toba'));
     });
 
     test('AI gagal, JSON rusak, atau di luar topik: jawaban cadangan', () async {

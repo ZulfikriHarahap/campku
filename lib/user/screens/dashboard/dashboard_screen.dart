@@ -318,7 +318,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 kCategories[i].imageAsset,
                 fit: BoxFit.cover,
                 excludeFromSemantics: true,
-                errorBuilder: (_, __, ___) => Container(
+                errorBuilder: (_, _, _) => Container(
                   decoration: const BoxDecoration(
                     gradient: LinearGradient(
                       begin: Alignment.topCenter,

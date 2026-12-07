@@ -44,7 +44,7 @@ class CategoryCard extends StatelessWidget {
                   fit: BoxFit.cover,
                   excludeFromSemantics: true,
                   // Cadangan jika foto belum ada: ilustrasi lanskap.
-                  errorBuilder: (_, __, ___) =>
+                  errorBuilder: (_, _, _) =>
                       LandscapeArt(category: c.label),
                 ),
                 const DecoratedBox(
