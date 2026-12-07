@@ -61,6 +61,25 @@ void main() {
       expect(r, isNot(contains('Danau')));
     });
 
+    test('destinasi tanpa tenda tetap tampil di daftar kategori', () {
+      final r = ChatbotService.buildReply(
+        'rekomendasi gunung',
+        destinations: [
+          ...kDestinations,
+          const Destination(
+            slug: 'baru',
+            name: 'Gunung Baru',
+            category: 'Gunung',
+            description: '',
+          ),
+        ],
+        camps: kCamps,
+        tents: kTentTypes,
+      );
+      expect(r, contains('Gunung Baru'));
+      expect(r, contains('belum ada tenda tersedia'));
+    });
+
     test('percakapan berlanjut: kategori dan budget diingat', () {
       final s = ChatbotSession();
       final first = _ask('saya mau pergi ke danau dengan budget 100000', s);

@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 
 import 'package:campku/shared/data/destinations_data.dart';
+import 'package:campku/shared/services/firestore_docs.dart';
 import 'package:campku/shared/services/auth_service.dart';
 import 'package:campku/shared/services/camp_service.dart';
 import 'package:campku/shared/services/tent_service.dart';
@@ -25,21 +26,12 @@ class DestinationService extends ChangeNotifier {
     if (_sub != null) return;
     _sub = FirebaseFirestore.instance
         .collection('destinations')
-        .orderBy('order')
         .snapshots()
         .listen(
       (snap) {
-        // Satu dokumen = satu destinasi.
-        final bySlug = <String, Destination>{};
-        for (final doc in snap.docs) {
-          bySlug.putIfAbsent(
-            doc.id,
-            () => Destination.fromMap(doc.id, doc.data()),
-          );
-        }
         _items
           ..clear()
-          ..addAll(bySlug.values);
+          ..addAll(parseDocs(snap, Destination.fromMap, 'DestinationService'));
         notifyListeners();
       },
       onError: (Object e) => debugPrint('DestinationService: $e'),

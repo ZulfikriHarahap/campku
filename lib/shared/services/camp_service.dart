@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 
 import 'package:campku/shared/data/camp_data.dart';
+import 'package:campku/shared/services/firestore_docs.dart';
 import 'package:campku/shared/services/auth_service.dart';
 import 'package:campku/shared/services/tent_service.dart';
 
@@ -24,13 +25,12 @@ class CampService extends ChangeNotifier {
     if (_sub != null) return;
     _sub = FirebaseFirestore.instance
         .collection('camps')
-        .orderBy('order')
         .snapshots()
         .listen(
       (snap) {
         _items
           ..clear()
-          ..addAll(snap.docs.map((d) => Camp.fromMap(d.id, d.data())));
+          ..addAll(parseDocs(snap, Camp.fromMap, 'CampService'));
         notifyListeners();
       },
       onError: (Object e) => debugPrint('CampService: $e'),

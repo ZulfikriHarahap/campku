@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 
 import 'package:campku/shared/data/tent_data.dart';
+import 'package:campku/shared/services/firestore_docs.dart';
 import 'package:campku/shared/services/auth_service.dart';
 
 class TentService extends ChangeNotifier {
@@ -22,13 +23,12 @@ class TentService extends ChangeNotifier {
     if (_sub != null) return;
     _sub = FirebaseFirestore.instance
         .collection('tent_types')
-        .orderBy('order')
         .snapshots()
         .listen(
       (snap) {
         _items
           ..clear()
-          ..addAll(snap.docs.map((d) => TentType.fromMap(d.id, d.data())));
+          ..addAll(parseDocs(snap, TentType.fromMap, 'TentService'));
         notifyListeners();
       },
       onError: (Object e) => debugPrint('TentService: $e'),

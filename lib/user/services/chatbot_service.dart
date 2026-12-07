@@ -418,10 +418,11 @@ class ChatbotService {
           .map((t) => t.price)
           .toList()
         ..sort();
-      if (prices.isEmpty) continue;
       lines.add(
-        '${lines.length + 1}. **${d.name}** · tenda mulai '
-        '${Booking.formatRupiah(prices.first)}/malam',
+        prices.isEmpty
+            ? '${lines.length + 1}. **${d.name}** · belum ada tenda tersedia'
+            : '${lines.length + 1}. **${d.name}** · tenda mulai '
+                '${Booking.formatRupiah(prices.first)}/malam',
       );
       if (lines.length == 6) break;
     }

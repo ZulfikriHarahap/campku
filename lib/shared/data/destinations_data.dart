@@ -49,10 +49,19 @@ class Destination {
   factory Destination.fromMap(String id, Map<String, dynamic> m) => Destination(
         slug: id,
         name: m['name'] as String,
-        category: m['category'] as String,
-        description: m['description'] as String,
+        category: _canonicalCategory(m['category']),
+        description: (m['description'] as String?) ?? '',
         imageBytes: _decodeImage(m['image']),
       );
+
+  /// Menyamakan penulisan kategori ("gunung " jadi "Gunung"); selain itu ditolak.
+  static String _canonicalCategory(Object? raw) {
+    final text = raw is String ? raw.trim().toLowerCase() : '';
+    for (final c in kCategories) {
+      if (c.label.toLowerCase() == text) return c.label;
+    }
+    throw FormatException('Kategori tidak dikenal: $raw');
+  }
 
   Map<String, dynamic> toMap() => {
         'name': name,
